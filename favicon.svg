@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SOUNDIX">
+  <rect width="64" height="64" rx="12" fill="#120d07"/>
+  <g fill="#e0b460">
+    <rect x="10" y="26" width="5" height="12" rx="2.5"/>
+    <rect x="18" y="18" width="5" height="28" rx="2.5"/>
+    <rect x="26" y="10" width="5" height="44" rx="2.5"/>
+    <rect x="34" y="16" width="5" height="32" rx="2.5"/>
+    <rect x="42" y="22" width="5" height="20" rx="2.5"/>
+    <rect x="50" y="27" width="5" height="10" rx="2.5"/>
+  </g>
+  <path d="M6 44 C20 54, 44 54, 58 44" fill="none" stroke="#e0b460" stroke-width="3" stroke-linecap="round"/>
+</svg>
