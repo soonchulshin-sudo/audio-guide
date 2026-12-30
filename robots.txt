@@ -1,4 +1,26 @@
 User-agent: *
 Allow: /
 
+# Explicitly welcome AI search & answer engine crawlers
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# LLM-friendly index
+# https://soonchulshin-sudo.github.io/audio-guide/llms.txt
+
 Sitemap: https://soonchulshin-sudo.github.io/audio-guide/sitemap.xml
