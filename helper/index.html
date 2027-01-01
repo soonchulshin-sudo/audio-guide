@@ -443,11 +443,59 @@ body {
   text-align: center;
 }
 .toast.show { display: block; }
+[hidden] { display: none !important; }
+
+/* Market switch & format filter */
+.market-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 5px;
+}
+.market-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.market-btn:active { transform: scale(.97); }
+.market-btn.active { background: var(--key); color: var(--on-key); }
+.format-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.format-chip {
+  appearance: none;
+  border: 0;
+  background: rgb(255 255 255 / .16);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.format-chip:active { transform: scale(.97); }
+.format-chip[aria-pressed="true"] { background: #FFFFFF; color: #1D4ED8; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <section class="hero">
+  <nav class="market-bar" aria-label="시장 선택">
+    <button type="button" class="market-btn active" id="mktKr" data-market="kr" aria-pressed="true">🇰🇷 한국</button>
+    <button type="button" class="market-btn" id="mktUs" data-market="us" aria-pressed="false">🇺🇸 미국·글로벌</button>
+  </nav>
+  <section class="hero" id="heroKr">
     <div class="hero-top">
       <div>
         <h1>전자책 출판 도우미</h1>
@@ -474,6 +522,44 @@ body {
     </div>
     <div class="progress-track" aria-hidden="true">
       <div class="progress-fill" id="heroProgressFill"></div>
+    </div>
+  </section>
+
+  <section class="hero" id="heroUs" hidden>
+    <div class="hero-top">
+      <div>
+        <h1>전자책 출판 도우미</h1>
+        <p class="hero-sub">미국·글로벌 모드 · KDP 12단계 · $ 로열티 · 책등(inch) 계산</p>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <span class="hero-badge" id="usHeroProgressText">0 / 12 완료</span>
+        <button type="button" class="hero-badge" id="usBtnOpenReport" style="border:0;cursor:pointer;font-family:inherit;font-weight:700;">진행 현황</button>
+      </div>
+    </div>
+    <div class="format-row" role="group" aria-label="출간 형태">
+      <button type="button" class="format-chip" id="usFmtBoth" data-fmt="both" aria-pressed="true">종이책 병행</button>
+      <button type="button" class="format-chip" id="usFmtEbook" data-fmt="ebook" aria-pressed="false">전자책만</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat" id="usStatSpineWrap">
+        <div class="lbl" id="usHeroSpineLbl">책등 두께 (6×9")</div>
+        <div class="val"><span id="usHeroSpine">0.676</span><span class="unit">in</span></div>
+      </div>
+      <div class="hero-stat" id="usStatBandWrap" hidden>
+        <div class="lbl">70% 로열티 구간</div>
+        <div class="val" style="font-size:15px;"><span>$2.99~$12.99</span></div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">KDP 70% 로열티</div>
+        <div class="val"><span id="usHeroKdp70">$3.28</span></div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">KDP 35% 로열티</div>
+        <div class="val"><span id="usHeroKdp35">$1.75</span></div>
+      </div>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="usHeroProgressFill"></div>
     </div>
   </section>
 
@@ -718,6 +804,267 @@ body {
     </div>
   </section>
 
+  <!-- ===== US / GLOBAL MARKET PANELS ===== -->
+  <section class="panel us-panel" id="us-panel-steps" role="tabpanel" aria-labelledby="tab-steps">
+    <div class="card" id="usStepsOverview">
+      <div class="btn-row">
+        <h2>미국·글로벌 12단계 진행</h2>
+        <button type="button" class="btn-ghost btn-danger" id="usBtnResetAsk">초기화</button>
+      </div>
+      <div class="confirm-bar" id="usConfirmReset">
+        <span>미국 12단계 완료 기록과 입력값을 비울까요?</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-ghost" id="usBtnResetCancel">취소</button>
+          <button type="button" class="btn-ghost btn-danger" id="usBtnResetConfirm">비우기</button>
+        </div>
+      </div>
+      <div class="step-grid" id="usStepGrid"></div>
+    </div>
+
+    <div class="card" id="usStepDetail" style="display:none;">
+      <div class="detail-head">
+        <button type="button" class="back-btn" id="usBtnBackList">← 목록으로</button>
+        <span class="step-badge" id="usDetailBadge">미완료</span>
+      </div>
+      <div>
+        <div class="step-num" id="usDetailNum">STEP 01</div>
+        <h2 id="usDetailTitle" style="font-size:19px;margin-top:2px;">단계 제목</h2>
+        <p class="note" id="usDetailTip" style="margin-top:4px;"></p>
+      </div>
+      <div id="usSavedResultWrap" style="display:none;flex-direction:column;gap:8px;">
+        <div class="result-box ok" id="usSavedResultBox"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-ghost" id="usBtnReopenStep">완료 해제</button>
+          <button type="button" class="btn-ghost btn-danger" id="usBtnClearStepAsk">이 단계 비우기</button>
+        </div>
+        <div class="confirm-bar" id="usConfirmStepClear">
+          <span>이 단계의 입력값과 결과를 모두 지울까요?</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-ghost" id="usBtnClearStepCancel">취소</button>
+            <button type="button" class="btn-ghost btn-danger" id="usBtnClearStepConfirm">지우기</button>
+          </div>
+        </div>
+      </div>
+      <div id="usDetailBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="field" id="usCustomSummaryWrap">
+        <label for="usInCustomSummary">한 줄 요약 결과 (직접 수정 가능)</label>
+        <input type="text" id="usInCustomSummary" placeholder="비워 두면 위 입력값으로 자동 생성됩니다">
+      </div>
+      <div class="toast" id="usDetailToast"></div>
+      <div class="action-bar">
+        <button type="button" class="btn-ghost" id="usBtnPrevStep">이전</button>
+        <button type="button" class="btn-primary" id="usBtnCompleteStep">이 단계 완료 저장</button>
+        <button type="button" class="btn-ghost" id="usBtnNextStep">다음</button>
+      </div>
+    </div>
+
+    <div class="card" id="usStepsReport" style="display:none;">
+      <div class="detail-head">
+        <button type="button" class="back-btn" id="usBtnCloseReport">← 돌아가기</button>
+        <span class="step-badge" id="usReportBadge">0 / 12</span>
+      </div>
+      <h2>미국·글로벌 진행 현황 요약</h2>
+      <div class="result-box" id="usReportSpecBox"></div>
+      <div id="usReportList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="field">
+        <label for="usReportText">전체 요약 텍스트 (길게 눌러 복사)</label>
+        <textarea id="usReportText" readonly style="min-height:160px;font-size:13px;"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn-ghost" id="usBtnDownloadReport" download="KDP_출판_진행기록.txt" href="#" style="display:inline-flex;align-items:center;text-decoration:none;">파일로 저장 (.txt)</a>
+      </div>
+    </div>
+
+    <div class="card" id="usOfficialLinksCard">
+      <h2>공식 사이트 바로가기 (미국·글로벌)</h2>
+      <div class="result-box ok">비밀번호·세금정보는 웹앱에 저장되지 않으며 각 공식 사이트에서 직접 로그인하세요.</div>
+      <p class="note">아래 버튼은 각 공식 사이트를 새 창으로 엽니다. 로그인과 등록은 해당 사이트에서 직접 진행하세요.</p>
+      <div class="official-links">
+        <a class="link-btn" href="https://kdp.amazon.com/" target="_blank" rel="noopener noreferrer">
+          <span>Amazon KDP (eBook · Paperback)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://author.amazon.com/" target="_blank" rel="noopener noreferrer">
+          <span>Amazon Author Central</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://www.myidentifiers.com/" target="_blank" rel="noopener noreferrer">
+          <span>Bowker (미국 ISBN)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://www.copyright.gov/" target="_blank" rel="noopener noreferrer">
+          <span>U.S. Copyright Office</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel us-panel" id="us-panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="card">
+      <h2>미국 KDP 사양 입력</h2>
+      <div class="preset-row" aria-label="빠른 예시">
+        <button class="chip" type="button" data-us-preset="6x9,300,white,4.99,2">300쪽 · $4.99 · 6×9"</button>
+        <button class="chip" type="button" data-us-preset="6x9,200,cream,9.99,2">200쪽 · $9.99 · 6×9"</button>
+        <button class="chip" type="button" data-us-preset="5.5x8.5,150,white,12.99,2">150쪽 · $12.99 · 5.5×8.5"</button>
+      </div>
+      <div class="result-box warn" id="usEbookOnlyNote" hidden>지금은 <strong>전자책만</strong> 모드입니다. 종이책 책등·인쇄비 계산은 상단에서 [종이책 병행]을 선택하면 사용할 수 있고, 아래 eBook 로열티 계산은 그대로 동작합니다.</div>
+      <div class="grid-2" id="usPaperFieldsWrap">
+        <div class="field">
+          <label for="usInTrim">Trim Size (판형)</label>
+          <select id="usInTrim">
+            <option value="6x9">6×9 in (15.24×22.86 cm)</option>
+            <option value="5.5x8.5">5.5×8.5 in (13.97×21.59 cm)</option>
+            <option value="5x8">5×8 in (12.7×20.32 cm)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="usInPaper">Paper (내지 용지)</label>
+          <select id="usInPaper">
+            <option value="white">White paper · 흰색 (0.002252 in/쪽)</option>
+            <option value="cream">Cream paper · 미색 (0.0025 in/쪽)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="usInPages">Pages (쪽 수)</label>
+          <input type="number" id="usInPages" min="24" max="828" step="2" value="300" inputmode="numeric">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="usInPrice">List Price (USD $)</label>
+          <input type="number" id="usInPrice" min="0.99" max="250" step="0.01" value="4.99" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="usInMb">eBook 파일 크기 (MB)</label>
+          <input type="number" id="usInMb" min="0.1" max="100" step="0.1" value="2" inputmode="decimal">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>책등 · 표지 · Paperback 계산 (Amazon.com 참고)</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="m-lbl">책등 두께</div>
+          <div class="m-val"><span id="usOutSpineIn">0.676</span><span class="unit">in</span></div>
+          <div class="m-note" id="usOutSpineNote">17.2 mm · White paper</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">표지 펼침 규격 (도련 0.125")</div>
+          <div class="m-val" style="font-size:17px;"><span id="usOutCover">12.93×9.25</span><span class="unit">in</span></div>
+          <div class="m-note">앞표지+책등+뒷표지+양쪽 도련</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">KDP Paperback 인쇄비</div>
+          <div class="m-val"><span id="usOutPrint">$4.60</span></div>
+          <div class="m-note" id="usOutPrintNote">$1.00 + 300쪽×$0.012</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">Paperback 로열티 (Amazon.com)</div>
+          <div class="m-val"><span id="usOutPbRoy">-$2.10</span></div>
+          <div class="m-note" id="usOutPbNote">50% 구간 · 인쇄비 차감</div>
+        </div>
+      </div>
+      <p class="note">참고값 · 2027-01-01 기준 · KDP 공개 수치(Amazon.com, 흑백 인쇄, 일반 판형). 인쇄비는 24~110쪽 고정 $2.30, 111쪽부터 $1.00 + 쪽당 $0.012. 실제 금액은 KDP 등록 화면에서 반드시 확인하세요.</p>
+    </div>
+
+    <div class="card">
+      <h2>KDP eBook 로열티 (Amazon.com)</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="m-lbl">70% 옵션 로열티</div>
+          <div class="m-val"><span id="usOutKdp70">$3.28</span></div>
+          <div class="m-note" id="usOutKdp70Note">70% × ($4.99 − 배달비 $0.30)</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">35% 옵션 로열티</div>
+          <div class="m-val"><span id="usOutKdp35">$1.75</span></div>
+          <div class="m-note">35% × 정가 (배달비 없음)</div>
+        </div>
+      </div>
+      <div class="result-box ok" id="usOutBand">$4.99 → 70% 로열티 구간 해당 ($2.99~$12.99)</div>
+      <p class="note">70% 로열티 = 70% × (정가 − 배달비). Amazon.com 배달비는 파일 크기 1MB당 $0.15(최소 $0.01)입니다. 70% 구간은 2026-07-07부터 $2.99~$12.99(이전 상한 $9.99)이며, 35% 옵션은 $0.99~$200입니다(파일 크기에 따라 최소 정가 상승).</p>
+    </div>
+  </section>
+
+  <section class="panel us-panel" id="us-panel-fee" role="tabpanel" aria-labelledby="tab-fee">
+    <div class="card">
+      <h2>정가 <span id="usFeePriceLabel">$4.99</span> 기준 권당 로열티 (참고)</h2>
+      <div class="table-list">
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Amazon KDP eBook · 70%</span>
+            <span class="t-desc" id="usFeeKdp70Sub">70% × ($4.99 − 배달비 $0.30) · 구간 $2.99~$12.99</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeeKdp70">$3.28</div>
+            <div class="t-sub">파일 2MB 기준</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Amazon KDP eBook · 35%</span>
+            <span class="t-desc">70% 구간 밖이거나 35% 옵션 선택 시</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeeKdp35">$1.75</div>
+            <div class="t-sub">정가의 35%</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Kobo Writing Life · 70%</span>
+            <span class="t-desc" id="usFeeKoboSub">$2.99 이상 70% · 그 아래 45%</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeeKobo">$3.49</div>
+            <div class="t-sub">정가 기준</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Google Play Books · 70%</span>
+            <span class="t-desc">미국 등 60여 개국·조건 충족 시 (기본 52%)</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeeGoogle">$3.49</div>
+            <div class="t-sub">정가 기준</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Apple Books · 70%</span>
+            <span class="t-desc">가격 구간 없이 70%</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeeApple">$3.49</div>
+            <div class="t-sub">정가 기준</div>
+          </div>
+        </div>
+        <div class="t-row" id="usFeePbRow">
+          <div class="t-left">
+            <span class="t-name">Amazon KDP Paperback (참고)</span>
+            <span class="t-desc" id="usFeePbSub">(50% × $4.99) − 인쇄비 $4.60</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="usFeePb">-$2.10</div>
+            <div class="t-sub" id="usFeePbMin">최소 정가 $9.20</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>KDP · 글로벌 로열티 핵심 체크</h2>
+      <p class="note">
+        1. <strong>KDP eBook 70%</strong> = 70% × (정가 − 배달비) · Amazon.com 배달비 $0.15/MB. 파일이 커지면 로열티가 줄어요.<br>
+        2. Amazon.com 70% 가격 구간은 <strong>2026-07-07부터 $2.99~$12.99</strong>로 확대되었어요(이전 상한 $9.99). 구간 밖은 35% 옵션이며 $0.99~$200까지 설정할 수 있어요(파일 크기에 따라 최소 정가 상승).<br>
+        3. <strong>Paperback 로열티</strong> = (정가의 50% 또는 60%) − 인쇄비. Amazon.com은 정가 $9.98 이하 50%, $9.99 이상 60%, Expanded Distribution은 40% − 인쇄비예요.<br>
+        4. Kobo는 $2.99 이상 70%·그 아래 45%, Apple Books는 가격 구간 없이 70%, Google Play Books는 조건 충족 시 70%(기본 52%)예요. 약관은 바뀔 수 있으니 등록 전 각 공식 페이지에서 확인하세요.
+      </p>
+    </div>
+  </section>
+
   <div class="foot">제작 · 사운딕스(SOUNDIX) · 모든 입력값은 이 기기에 자동 저장됩니다<br><a href="privacy.html">개인정보처리방침</a></div>
 </div>
 
@@ -814,7 +1161,7 @@ body {
     });
   });
 
-  // Tabs
+  // Tabs (시장 모드에 따라 한국/미국 패널을 전환)
   const tabs = document.querySelectorAll('.tab');
   const panels = document.querySelectorAll('.panel');
   tabs.forEach(t => {
@@ -822,7 +1169,10 @@ body {
       tabs.forEach(x => x.setAttribute('aria-selected', 'false'));
       panels.forEach(p => p.classList.remove('active'));
       t.setAttribute('aria-selected', 'true');
-      document.getElementById(t.dataset.panel).classList.add('active');
+      const market = (window.__getMarket && window.__getMarket()) === 'us' ? 'us-' : '';
+      const target = document.getElementById(market + t.dataset.panel);
+      if (target) target.classList.add('active');
+      if (window.__syncMarketPanels) window.__syncMarketPanels();
       try { sessionStorage.setItem('active_tab', t.id); } catch (e) {}
     });
   });
@@ -1493,6 +1843,774 @@ body {
   renderGrid();
   renderArchive();
 })();
+</script>
+<script>
+/* ===== US / GLOBAL MARKET MODULE ===== */
+(function() {
+  const P = 'us_';
+  const getLS = k => { try { return localStorage.getItem(P + k) || ''; } catch (e) { return ''; } };
+  const setLS = (k, v) => { try { localStorage.setItem(P + k, String(v)); } catch (e) {} };
+  const delLS = k => { try { localStorage.removeItem(P + k); } catch (e) {} };
+  const $ = id => document.getElementById(id);
+  const pad2 = n => String(n).padStart(2, '0');
+  const esc = str => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(2);
+
+  /* ---- KDP reference constants (Amazon.com, checked 2027-01-01) ---- */
+  const TRIMS = {
+    '6x9':     { w: 6,   h: 9,   short: '6×9 in',     label: '6×9 in' },
+    '5.5x8.5': { w: 5.5, h: 8.5, short: '5.5×8.5 in', label: '5.5×8.5 in' },
+    '5x8':     { w: 5,   h: 8,   short: '5×8 in',     label: '5×8 in' }
+  };
+  const PAPERS = {
+    white: { per: 0.002252, mm: 0.0572, name: 'White paper', maxPages: 828 },
+    cream: { per: 0.0025,   mm: 0.0635, name: 'Cream paper', maxPages: 776 }
+  };
+  const BANNED_US = ["world's first", 'world first', '#1 guaranteed', '100% guaranteed', 'best ever', '#1 bestseller'];
+
+  function state() {
+    const trimKey = TRIMS[getLS('calc_trim')] ? getLS('calc_trim') : '6x9';
+    const paperKey = PAPERS[getLS('calc_paper')] ? getLS('calc_paper') : 'white';
+    const pagesRaw = parseInt(getLS('calc_pages'), 10);
+    const pages = Math.max(24, Math.min(828, isNaN(pagesRaw) ? 300 : pagesRaw));
+    const priceRaw = parseFloat(getLS('calc_price'));
+    const price = Math.min(250, Math.max(0.99, isNaN(priceRaw) ? 4.99 : priceRaw));
+    const mbRaw = parseFloat(getLS('calc_mb'));
+    const mb = Math.min(100, Math.max(0.1, isNaN(mbRaw) ? 2 : mbRaw));
+    const fmt = getLS('fmt') === 'ebook' ? 'ebook' : 'both';
+    return { trimKey, trim: TRIMS[trimKey], paperKey, paper: PAPERS[paperKey], pages, price, mb, fmt };
+  }
+
+  function calc(s) {
+    const pages = Math.min(s.pages, s.paper.maxPages);
+    const spineIn = pages * s.paper.per;
+    const spineMm = pages * s.paper.mm;
+    const coverW = s.trim.w * 2 + spineIn + 0.25;
+    const coverH = s.trim.h + 0.25;
+    // Amazon.com black ink, regular trim, white/cream: 24-110 pages $2.30 flat; 110-828 $1.00 + $0.012/page
+    const print = pages <= 110 ? 2.30 : 1.00 + pages * 0.012;
+    const minList50 = print / 0.50;
+    const minList = minList50 <= 9.98 ? minList50 : print / 0.60;
+    const pbRate = s.price >= 9.99 ? 0.60 : 0.50;
+    const pbRoy = pbRate * s.price - print;
+    const delivery = Math.max(0.01, s.mb * 0.15);
+    const inBand = s.price >= 2.99 && s.price <= 12.99;
+    const kdp70 = inBand ? 0.70 * (s.price - delivery) : null;
+    return { pages, spineIn, spineMm, coverW, coverH, print, minList, pbRate, pbRoy, delivery, inBand, kdp70, kdp35: 0.35 * s.price };
+  }
+
+  function setVal(id, v) { const el = $(id); if (el && el.value !== v) el.value = v; }
+  function syncCalcInputs() {
+    const s = state();
+    setVal('usInTrim', s.trimKey);
+    setVal('usInPaper', s.paperKey);
+    setVal('usInPages', String(s.pages));
+    setVal('usInPrice', String(s.price));
+    setVal('usInMb', String(s.mb));
+  }
+
+  let usLiveRefresh = null;
+  let lastFmt = null;
+
+  function computeUS() {
+    const s = state();
+    const c = calc(s);
+    const isEbook = s.fmt === 'ebook';
+
+    // Hero stats
+    $('usHeroSpine').textContent = c.spineIn.toFixed(3);
+    $('usHeroSpineLbl').textContent = '책등 두께 (' + s.trim.short + ')';
+    $('usHeroKdp70').textContent = c.inBand ? money(Math.max(0, c.kdp70)) : '구간 밖';
+    $('usHeroSpine').parentElement.style.fontSize = c.spineIn >= 10 ? '15px' : '';
+    $('usHeroKdp35').textContent = money(c.kdp35);
+
+    // Calculator: paper metrics
+    $('usOutSpineIn').textContent = c.spineIn.toFixed(3);
+    $('usOutSpineNote').textContent = c.spineMm.toFixed(1) + ' mm · ' + s.paper.name + (c.pages < s.pages ? ' · 최대 ' + s.paper.maxPages + '쪽 적용' : '');
+    $('usOutCover').textContent = c.coverW.toFixed(2) + '×' + c.coverH.toFixed(2);
+    $('usOutPrint').textContent = money(c.print);
+    $('usOutPrintNote').textContent = c.pages <= 110 ? '고정 $2.30 (24~110쪽)' : '$1.00 + ' + c.pages + '쪽×$0.012';
+    $('usOutPbRoy').textContent = money(c.pbRoy);
+    $('usOutPbNote').textContent = (c.pbRate * 100) + '% 구간 · 인쇄비 차감' + (s.price < c.minList ? ' · 최소 정가 ' + money(c.minList) + ' 미달' : '');
+
+    // Calculator: eBook royalties
+    $('usOutKdp70').textContent = c.inBand ? money(Math.max(0, c.kdp70)) : '해당 없음';
+    $('usOutKdp70Note').textContent = c.inBand ? '70% × (' + money(s.price) + ' − 배달비 ' + money(c.delivery) + ')' : '70% 구간 밖 → 35% 적용';
+    $('usOutKdp35').textContent = money(c.kdp35);
+    const band = $('usOutBand');
+    if (c.inBand) {
+      band.className = 'result-box ok';
+      band.textContent = money(s.price) + ' → 70% 로열티 구간 해당 ($2.99~$12.99) · 70% 로열티 ' + money(Math.max(0, c.kdp70));
+    } else {
+      band.className = 'result-box warn';
+      band.textContent = money(s.price) + ' → 70% 구간($2.99~$12.99) 밖 · 35% 로열티 ' + money(c.kdp35) + ' 적용';
+    }
+
+    // Fee comparison tab
+    $('usFeePriceLabel').textContent = money(s.price);
+    $('usFeeKdp70').textContent = c.inBand ? money(Math.max(0, c.kdp70)) : '해당 없음';
+    $('usFeeKdp70Sub').textContent = c.inBand
+      ? '70% × (' + money(s.price) + ' − 배달비 ' + money(c.delivery) + ') · 구간 $2.99~$12.99'
+      : '구간 밖 → 35% 적용 ($2.99~$12.99)';
+    $('usFeeKdp35').textContent = money(c.kdp35);
+    const koboRate = s.price >= 2.99 ? 0.70 : 0.45;
+    $('usFeeKobo').textContent = money(s.price * koboRate);
+    $('usFeeKoboSub').textContent = s.price >= 2.99 ? '$2.99 이상 70% · 그 아래 45%' : '$2.99 미만 → 45% 적용';
+    $('usFeeGoogle').textContent = money(s.price * 0.70);
+    $('usFeeApple').textContent = money(s.price * 0.70);
+    $('usFeePb').textContent = money(c.pbRoy);
+    $('usFeePbSub').textContent = '(' + (c.pbRate * 100) + '% × ' + money(s.price) + ') − 인쇄비 ' + money(c.print);
+    $('usFeePbMin').textContent = '최소 정가 ' + money(c.minList);
+
+    // Format filter (ebook only / paperback too)
+    $('usStatSpineWrap').hidden = isEbook;
+    $('usStatBandWrap').hidden = !isEbook;
+    $('usPaperFieldsWrap').hidden = isEbook;
+    $('usEbookOnlyNote').hidden = !isEbook;
+    $('usFeePbRow').hidden = isEbook;
+    $('usFmtBoth').setAttribute('aria-pressed', String(!isEbook));
+    $('usFmtEbook').setAttribute('aria-pressed', String(isEbook));
+    if (lastFmt !== s.fmt) { lastFmt = s.fmt; renderUSGrid(); }
+
+    if (usLiveRefresh) usLiveRefresh();
+  }
+
+  /* ---- US 12 steps ---- */
+  const STEPS = [
+    { id: 1,  title: 'EPUB · KPF 검증', tip: '업로드 전 EPUB(또는 KPF) 오류 0건과 목차·이미지 링크를 확인합니다.' },
+    { id: 2,  title: '판권지 · AI 공개 안내', tip: '영문 판권지 문구를 만들고 KDP의 AI-generated / AI-assisted 신고를 정리합니다.' },
+    { id: 3,  title: '과장 표현 스캔', tip: '책 소개·홍보 문구에서 위험한 영어 과장 표현을 찾아냅니다.' },
+    { id: 4,  title: 'ISBN 선택', tip: 'KDP 무료 ISBN/ASIN과 Bowker 유료 ISBN 중 어떤 것을 쓸지 정합니다.' },
+    { id: 5,  title: 'KDP 카테고리 · 키워드 7개', tip: 'KDP에 입력할 카테고리 3개와 키워드 7개를 미리 정리합니다.' },
+    { id: 6,  title: '세금 정보 (W-8BEN · TIN)', tip: 'KDP 세금 인터뷰에서 W-8BEN과 TIN 입력을 마쳤는지 확인합니다.' },
+    { id: 7,  title: 'KDP eBook 가격 · 로열티 구간', tip: '$2.99~$12.99는 70% 로열티, 그 밖은 35% 옵션입니다.' },
+    { id: 8,  title: '종이책 Trim · 책등(inch) · 인쇄비', tip: 'Trim Size와 Paper를 고르면 책등(inch)과 인쇄비·로열티를 계산합니다.' },
+    { id: 9,  title: '글로벌 배포처', tip: 'Amazon KDP · Google Play Books · Kobo · Apple Books 배포 현황을 정리합니다.' },
+    { id: 10, title: 'Author Central · A+ Content', tip: 'Amazon Author Central 프로필과 A+ Content 준비 상태를 점검합니다.' },
+    { id: 11, title: '저작권 등록 (선택)', tip: 'U.S. Copyright Office 등록은 선택 사항입니다. 진행 상태만 기록해 둡니다.' },
+    { id: 12, title: '공식 랜딩 · 검색 등록', tip: '도서 소개 페이지 주소와 Amazon·검색엔진 등록 현황을 정리합니다.' }
+  ];
+  const STEP_KEYS = {
+    1: ['f1_kpf', 'f1_toc', 'f1_img', 'f1_memo'],
+    2: ['f2_title', 'f2_author', 'f2_pub', 'f2_date', 'f2_ai'],
+    3: ['f3_text'],
+    4: ['f4_route', 'f4_isbn'],
+    5: ['f5_cat1', 'f5_cat2', 'f5_cat3', 'f5_kw1', 'f5_kw2', 'f5_kw3', 'f5_kw4', 'f5_kw5', 'f5_kw6', 'f5_kw7'],
+    6: ['f6_status', 'f6_name', 'f6_tin', 'f6_treaty'],
+    7: [],
+    8: [],
+    9: ['f9_s_0', 'f9_s_1', 'f9_s_2', 'f9_s_3'],
+    10: ['f10_author', 'f10_aplus', 'f10_review', 'f10_look'],
+    11: ['f11_status', 'f11_memo'],
+    12: ['f12_url', 'f12_g', 'f12_b', 'f12_amz']
+  };
+  const chkKey = id => 'chk_' + pad2(id);
+  const resKey = id => 'res_' + pad2(id);
+
+  const stepGrid = $('usStepGrid');
+  const stepsOverview = $('usStepsOverview');
+  const stepDetail = $('usStepDetail');
+  const stepsReport = $('usStepsReport');
+  const detailBody = $('usDetailBody');
+  const detailToast = $('usDetailToast');
+  let activeStepId = null;
+  let currentSummaryFn = () => '완료됨';
+
+  function renderUSGrid() {
+    if (!stepGrid) return;
+    stepGrid.innerHTML = '';
+    const fmt = state().fmt;
+    STEPS.forEach(st => {
+      const done = getLS(chkKey(st.id)) === '1';
+      const summary = getLS(resKey(st.id)) || (done ? '완료됨' : '눌러서 입력');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-btn' + (done ? ' done' : '');
+      const title = st.title + (st.id === 8 && fmt === 'ebook' ? ' (선택)' : '');
+      btn.innerHTML =
+        '<div class="step-btn-top">' +
+          '<span class="step-num">STEP ' + pad2(st.id) + '</span>' +
+          '<span class="step-badge">' + (done ? '완료' : '열기') + '</span>' +
+        '</div>' +
+        '<div class="step-title">' + esc(title) + '</div>' +
+        '<div class="step-summary">' + esc(summary) + '</div>';
+      btn.addEventListener('click', () => openUSStep(st.id));
+      stepGrid.appendChild(btn);
+    });
+    updateUSProgress();
+  }
+
+  function updateUSProgress() {
+    let done = 0;
+    STEPS.forEach(st => { if (getLS(chkKey(st.id)) === '1') done++; });
+    $('usHeroProgressText').textContent = done + ' / 12 완료';
+    $('usHeroProgressFill').style.width = ((done / 12) * 100) + '%';
+  }
+
+  function showUSToast(msg) {
+    detailToast.textContent = msg;
+    detailToast.classList.add('show');
+    setTimeout(() => detailToast.classList.remove('show'), 2200);
+  }
+
+  function usCheck(key, label) {
+    const el = document.createElement('div');
+    el.className = 'mini-chk';
+    el.setAttribute('role', 'checkbox');
+    el.setAttribute('tabindex', '0');
+    const checked = getLS(key) === '1';
+    el.setAttribute('aria-checked', checked ? 'true' : 'false');
+    el.innerHTML =
+      '<span class="mini-chk-box">' + (checked ? '<svg class="glyph" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>' : '') + '</span>' +
+      '<span>' + label + '</span>';
+    const toggle = () => {
+      const next = getLS(key) !== '1';
+      setLS(key, next ? '1' : '0');
+      el.setAttribute('aria-checked', next ? 'true' : 'false');
+      el.querySelector('.mini-chk-box').innerHTML = next ? '<svg class="glyph" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>' : '';
+    };
+    el.addEventListener('click', toggle);
+    el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+    return el;
+  }
+
+  function usChips(list, prefix, onChange) {
+    const row = document.createElement('div');
+    row.className = 'chip-group';
+    list.forEach((name, idx) => {
+      const k = prefix + '_' + idx;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (getLS(k) === '1' ? ' active' : '');
+      b.textContent = name;
+      b.addEventListener('click', () => {
+        const next = getLS(k) !== '1';
+        setLS(k, next ? '1' : '0');
+        b.classList.toggle('active', next);
+        if (onChange) onChange();
+      });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  function syncUSDetailHeader(id) {
+    const done = getLS(chkKey(id)) === '1';
+    const saved = getLS(resKey(id));
+    const badge = $('usDetailBadge');
+    badge.textContent = done ? '완료' : '진행 중';
+    badge.style.background = done ? 'var(--green-bg)' : 'var(--fill)';
+    badge.style.color = done ? 'var(--green)' : 'var(--quiet)';
+    $('usBtnCompleteStep').textContent = done ? '결과 수정 · 재저장' : '이 단계 완료 저장';
+    const wrap = $('usSavedResultWrap');
+    const box = $('usSavedResultBox');
+    $('usConfirmStepClear').classList.remove('open');
+    if (done || saved) {
+      wrap.style.display = 'flex';
+      box.textContent = '저장된 결과: ' + (saved || '완료됨') + '\n아래 내용을 고친 뒤 [결과 수정 · 재저장]을 누르면 바로 반영돼요.';
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function openUSStep(id) {
+    activeStepId = id;
+    usLiveRefresh = null;
+    const step = STEPS.find(s => s.id === id);
+    stepsOverview.style.display = 'none';
+    stepsReport.style.display = 'none';
+    stepDetail.style.display = 'flex';
+    syncUSDetailHeader(id);
+    $('usInCustomSummary').value = getLS(resKey(id));
+    $('usDetailNum').textContent = 'STEP ' + pad2(id);
+    $('usDetailTitle').textContent = step.title;
+    $('usDetailTip').textContent = step.tip;
+    $('usBtnPrevStep').disabled = (id === 1);
+    $('usBtnNextStep').disabled = (id === 12);
+    detailToast.classList.remove('show');
+    detailBody.innerHTML = '';
+
+    if (id === 1) {
+      detailBody.appendChild(usCheck('f1_kpf', 'Kindle Previewer / EPUBCheck 오류 0건 확인'));
+      detailBody.appendChild(usCheck('f1_toc', '목차·내부 링크 정상 작동'));
+      detailBody.appendChild(usCheck('f1_img', '표지·이미지·표 깨짐 없음'));
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f1_memo">검증 메모</label><input type="text" id="f1_memo" placeholder="예: EPUB v2 · Kindle Previewer 통과">';
+      detailBody.appendChild(f);
+      const inp = f.querySelector('input');
+      inp.value = getLS('f1_memo');
+      inp.addEventListener('input', () => setLS('f1_memo', inp.value));
+      currentSummaryFn = () => inp.value.trim() || ('점검 ' + ['f1_kpf', 'f1_toc', 'f1_img'].filter(k => getLS(k) === '1').length + '/3 완료');
+    } else if (id === 2) {
+      const box = document.createElement('div');
+      box.className = 'grid-2';
+      box.innerHTML =
+        '<div class="field"><label for="f2_title">도서명 (영문)</label><input type="text" id="f2_title" placeholder="예: The Analog Audio Guide"></div>' +
+        '<div class="field"><label for="f2_author">저자명 (영문)</label><input type="text" id="f2_author" placeholder="예: Suncheol Shin"></div>' +
+        '<div class="field"><label for="f2_pub">출판사 · Imprint</label><input type="text" id="f2_pub" placeholder="예: Independently published"></div>' +
+        '<div class="field"><label for="f2_date">발행일</label><input type="date" id="f2_date"></div>';
+      detailBody.appendChild(box);
+      const aiSel = document.createElement('div');
+      aiSel.className = 'field';
+      aiSel.innerHTML = '<label for="f2_ai">KDP AI 사용 신고 구분</label><select id="f2_ai"><option value="none">사용 안 함 (No AI tools used)</option><option value="assisted">AI-assisted — 교정·편집·번역 보조</option><option value="generated">AI-generated — AI가 본문·이미지 생성</option></select>';
+      detailBody.appendChild(aiSel);
+      const out = document.createElement('div');
+      out.className = 'result-box';
+      detailBody.appendChild(out);
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = 'KDP는 출간 과정에서 AI 도구 사용 여부를 묻습니다. AI-assisted(아이디어·교정·편집 보조)와 AI-generated(AI가 텍스트·이미지·번역을 생성)를 정확히 신고하세요. 아래 문구는 판권지에 넣을 수 있는 영문 예시이며, 길게 눌러 복사하세요.';
+      detailBody.appendChild(note);
+      const t = box.querySelector('#f2_title'), a = box.querySelector('#f2_author'), p = box.querySelector('#f2_pub'), dt = box.querySelector('#f2_date'), ai = aiSel.querySelector('select');
+      t.value = getLS('f2_title'); a.value = getLS('f2_author'); p.value = getLS('f2_pub'); dt.value = getLS('f2_date');
+      if (getLS('f2_ai')) ai.value = getLS('f2_ai');
+      const upd = () => {
+        const year = (dt.value || '').slice(0, 4) || String(new Date().getFullYear());
+        const author = a.value.trim() || '[Author Name]';
+        const title = t.value.trim() || '[Book Title]';
+        const pub = p.value.trim() || 'Independently published';
+        const date = dt.value || '[Publication Date]';
+        let aiLine = 'AI disclosure: No generative AI tools were used to create this book.';
+        if (ai.value === 'assisted') aiLine = 'AI disclosure: AI-assisted — generative AI tools were used for editing, proofreading, or translation assistance.';
+        if (ai.value === 'generated') aiLine = 'AI disclosure: AI-generated — generative AI tools were used to generate text or images in this book.';
+        out.textContent =
+          'Copyright © ' + year + ' ' + author + '. All rights reserved.\n' +
+          'No part of this publication may be reproduced, distributed, or transmitted in any form or by any means without the prior written permission of the publisher, except in the case of brief quotations in critical reviews.\n\n' +
+          'Title: ' + title + '\nAuthor: ' + author + '\nPublisher: ' + pub + '\nPublication date: ' + date + '\n\n' + aiLine;
+      };
+      [t, a, p, dt].forEach(el => el.addEventListener('input', () => { setLS(el.id, el.value); upd(); }));
+      ai.addEventListener('change', () => { setLS('f2_ai', ai.value); upd(); });
+      upd();
+      const aiLabel = () => ({ none: 'AI 미사용', assisted: 'AI-assisted', generated: 'AI-generated' }[ai.value] || 'AI 미사용');
+      currentSummaryFn = () => ((t.value.trim() || '판권지') + ' · ' + aiLabel());
+    } else if (id === 3) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f3_text">검사할 영어 책 소개 / 홍보 문구</label><textarea id="f3_text" placeholder="Paste your book description or promo copy here."></textarea>';
+      detailBody.appendChild(f);
+      const res = document.createElement('div');
+      res.className = 'result-box ok';
+      detailBody.appendChild(res);
+      const ta = f.querySelector('textarea');
+      ta.value = getLS('f3_text');
+      const scan = () => {
+        const text = ta.value.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+        if (!text.trim()) {
+          res.className = 'result-box';
+          res.textContent = "문구를 입력하면 자동으로 점검합니다. 예: world's first, #1 guaranteed, 100% guaranteed, best ever";
+          return [];
+        }
+        const found = BANNED_US.filter(w => text.includes(w));
+        if (found.length === 0) {
+          res.className = 'result-box ok';
+          res.textContent = '이상 없음 — 주의할 과장 표현이 발견되지 않았어요.';
+        } else {
+          res.className = 'result-box bad';
+          res.textContent = '주의 표현 발견 (' + found.length + '건): ' + found.join(', ') + '\n→ 입증 가능한 사실 표현으로 다듬는 것을 권장합니다.';
+        }
+        return found;
+      };
+      ta.addEventListener('input', () => { setLS('f3_text', ta.value); scan(); });
+      scan();
+      currentSummaryFn = () => { const fnd = scan(); return fnd.length === 0 ? '과장 표현 0건' : ('주의 ' + fnd.length + '건 확인'); };
+    } else if (id === 4) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f4_route">ISBN · ASIN 방식 선택</label><select id="f4_route">' +
+        '<option value="kdp_free">KDP 무료 ISBN (종이책 · imprint: Independently published)</option>' +
+        '<option value="kdp_asin">Kindle eBook ASIN 자동 부여 (ISBN 불필요)</option>' +
+        '<option value="bowker_1">Bowker ISBN 1개 — $125 (미국 공식, 내 출판사명)</option>' +
+        '<option value="bowker_10">Bowker ISBN 10개 — $295 (개당 $29.50)</option></select>';
+      detailBody.appendChild(f);
+      const f2 = document.createElement('div');
+      f2.className = 'field';
+      f2.innerHTML = '<label for="f4_isbn">ISBN-13 (선택 · 보유 시 입력)</label><input type="text" id="f4_isbn" placeholder="예: 979-8-000000-00-0">';
+      detailBody.appendChild(f2);
+      const res = document.createElement('div');
+      res.className = 'result-box';
+      detailBody.appendChild(res);
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = 'KDP 무료 ISBN은 Amazon 판매용이며 다른 유통 채널로 확장할 때 제한이 있어요. Bowker는 미국 공식 ISBN 기관으로, 내 출판사명으로 등록되어 다른 유통·서점에도 쓸 수 있습니다. Bowker 가격은 2026년 말 기준 공개 가격($125/1개, $295/10개)이며 구매 전 공식 사이트에서 확인하세요.';
+      detailBody.appendChild(note);
+      const sel = f.querySelector('select'), isbn = f2.querySelector('input');
+      if (getLS('f4_route')) sel.value = getLS('f4_route');
+      isbn.value = getLS('f4_isbn');
+      const MSG = {
+        kdp_free: 'KDP 무료 ISBN 사용 — 종이책 발행 시 KDP가 ISBN을 무료로 부여합니다(imprint: Independently published). Amazon 밖 유통 확장에는 제한이 있습니다.',
+        kdp_asin: 'Kindle eBook — KDP가 ASIN을 자동 부여하므로 ISBN을 따로 살 필요가 없습니다.',
+        bowker_1: 'Bowker ISBN 1개($125) — 내 출판사명으로 등록. 종이책 1종에 사용합니다.',
+        bowker_10: 'Bowker ISBN 10개($295, 개당 $29.50) — 종이책·양장본·여러 권을 낼 계획이면 개당 비용이 낮아집니다.'
+      };
+      const upd = () => { res.textContent = (MSG[sel.value] || '') + (isbn.value.trim() ? '\n입력한 ISBN: ' + isbn.value.trim() : ''); };
+      sel.addEventListener('change', () => { setLS('f4_route', sel.value); upd(); });
+      isbn.addEventListener('input', () => { setLS('f4_isbn', isbn.value); upd(); });
+      upd();
+      currentSummaryFn = () => ({ kdp_free: 'KDP 무료 ISBN', kdp_asin: 'Kindle ASIN', bowker_1: 'Bowker ISBN 1개', bowker_10: 'Bowker ISBN 10개' }[sel.value] || 'ISBN 선택');
+    } else if (id === 5) {
+      const cats = ['f5_cat1', 'f5_cat2', 'f5_cat3'];
+      const catWrap = document.createElement('div');
+      catWrap.className = 'field';
+      let ch = '<label>KDP 카테고리 (최대 3개)</label>';
+      cats.forEach((k, i) => { ch += '<input type="text" id="' + k + '" placeholder="카테고리 ' + (i + 1) + '" style="margin-top:6px;">'; });
+      catWrap.innerHTML = ch;
+      detailBody.appendChild(catWrap);
+      const kwWrap = document.createElement('div');
+      kwWrap.className = 'field';
+      let kh = '<label>키워드 7개 (각 50자 이내)</label>';
+      for (let i = 1; i <= 7; i++) kh += '<input type="text" id="f5_kw' + i + '" placeholder="키워드 ' + i + '" style="margin-top:6px;">';
+      kwWrap.innerHTML = kh;
+      detailBody.appendChild(kwWrap);
+      const res = document.createElement('div');
+      res.className = 'result-box';
+      detailBody.appendChild(res);
+      const all = cats.concat([1, 2, 3, 4, 5, 6, 7].map(i => 'f5_kw' + i));
+      all.forEach(k => {
+        const el = document.getElementById(k);
+        el.value = getLS(k);
+        el.addEventListener('input', () => { setLS(k, el.value); upd(); });
+      });
+      const upd = () => {
+        const cN = cats.filter(k => document.getElementById(k).value.trim()).length;
+        const kwEls = [1, 2, 3, 4, 5, 6, 7].map(i => document.getElementById('f5_kw' + i));
+        const kwFilled = kwEls.filter(e => e.value.trim()).length;
+        const over = kwEls.filter(e => e.value.length > 50).length;
+        res.textContent = '카테고리 ' + cN + '/3칸 · 키워드 ' + kwFilled + '/7개' +
+          (over ? ' · 50자 초과 ' + over + '개(줄이세요)' : '') +
+          (kwFilled < 7 ? '\n→ KDP 키워드 칸 7개를 모두 채우는 것을 권장합니다.' : '\n→ 키워드 7개가 모두 준비되었습니다.');
+        return { cN, kwFilled, over };
+      };
+      upd();
+      currentSummaryFn = () => { const r = upd(); return '카테고리 ' + r.cN + '/3 · 키워드 ' + r.kwFilled + '/7'; };
+    } else if (id === 6) {
+      const note = document.createElement('div');
+      note.className = 'result-box ok';
+      note.textContent = '세금 정보(TIN·W-8BEN)는 KDP 세금 인터뷰에서 Amazon에 직접 입력하세요. 이 웹앱에는 세금 정보·비밀번호가 저장되지 않으며, 이 화면에 TIN을 입력하지 마세요.';
+      detailBody.appendChild(note);
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f6_status">KDP 세금 인터뷰 · W-8BEN 상태</label><select id="f6_status"><option value="미제출">미제출</option><option value="진행 중">진행 중</option><option value="제출 완료">제출 완료</option></select>';
+      detailBody.appendChild(f);
+      const sel = f.querySelector('select');
+      if (getLS('f6_status')) sel.value = getLS('f6_status');
+      sel.addEventListener('change', () => setLS('f6_status', sel.value));
+      detailBody.appendChild(usCheck('f6_name', 'W-8BEN 법적 이름·주소가 세금 신고 정보와 일치 확인'));
+      detailBody.appendChild(usCheck('f6_tin', 'TIN(FTIN) 입력 완료 확인'));
+      detailBody.appendChild(usCheck('f6_treaty', '미국–한국 조세조약 혜택 해당 여부 확인 (자격은 KDP 세금 인터뷰에서 확인)'));
+      currentSummaryFn = () => sel.value + ' · 확인 ' + ['f6_name', 'f6_tin', 'f6_treaty'].filter(k => getLS(k) === '1').length + '/3';
+    } else if (id === 7) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f7_price">Kindle eBook 정가 (USD $)</label><input type="number" id="f7_price" min="0.99" max="200" step="0.01" inputmode="decimal">';
+      detailBody.appendChild(f);
+      const res = document.createElement('div');
+      res.className = 'result-box';
+      detailBody.appendChild(res);
+      const inp = f.querySelector('input');
+      inp.value = String(state().price);
+      const upd = () => {
+        const s = state();
+        const c = calc(s);
+        if (c.inBand) {
+          res.className = 'result-box ok';
+          res.textContent = '정가 ' + money(s.price) + ' → 70% 로열티 구간 해당 ($2.99~$12.99)\n' +
+            '· KDP 70%: ' + money(Math.max(0, c.kdp70)) + '  [70% × (' + money(s.price) + ' − 배달비 ' + money(c.delivery) + ', 파일 ' + s.mb + 'MB)]\n' +
+            '· KDP 35%: ' + money(c.kdp35) + '  [35% × 정가]';
+        } else {
+          res.className = 'result-box warn';
+          res.textContent = '정가 ' + money(s.price) + ' → 70% 구간($2.99~$12.99) 밖\n' +
+            '· 70% 옵션 대상 아님 → 35% 로열티 ' + money(c.kdp35) + ' 적용\n' +
+            '· 35% 옵션 설정 범위: $0.99~$200 (파일 크기에 따라 최소 정가 상승)';
+        }
+      };
+      inp.addEventListener('input', () => { setLS('calc_price', inp.value); syncCalcInputs(); computeUS(); });
+      inp.addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+      usLiveRefresh = () => {
+        if (document.activeElement !== inp && stepDetail.style.display !== 'none') inp.value = String(state().price);
+        upd();
+      };
+      upd();
+      currentSummaryFn = () => { const s = state(); const c = calc(s); return money(s.price) + ' · ' + (c.inBand ? '70% 구간' : '35% 적용'); };
+    } else if (id === 8) {
+      const fmtNote = document.createElement('div');
+      fmtNote.className = 'result-box warn';
+      fmtNote.textContent = '지금은 [전자책만] 모드입니다. 종이책을 함께 낼 때만 아래 내용을 기록하세요.';
+      detailBody.appendChild(fmtNote);
+      const f = document.createElement('div');
+      f.className = 'grid-2';
+      f.innerHTML =
+        '<div class="field"><label for="f8_trim">Trim Size</label><select id="f8_trim"><option value="6x9">6×9 in</option><option value="5.5x8.5">5.5×8.5 in</option><option value="5x8">5×8 in</option></select></div>' +
+        '<div class="field"><label for="f8_paper">Paper</label><select id="f8_paper"><option value="white">White paper (0.002252 in/쪽)</option><option value="cream">Cream paper (0.0025 in/쪽)</option></select></div>' +
+        '<div class="field"><label for="f8_pages">Pages</label><input type="number" id="f8_pages" min="24" max="828" step="2" inputmode="numeric"></div>';
+      detailBody.appendChild(f);
+      const res = document.createElement('div');
+      res.className = 'result-box ok';
+      detailBody.appendChild(res);
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = '[KDP 계산] 탭과 같은 값으로 연동됩니다. 책등(inch·mm)과 인쇄비·Paperback 로열티는 Amazon.com 흑백 일반 판형(참고값, 2027-01-01 기준) 기준입니다.';
+      detailBody.appendChild(note);
+      const tr = f.querySelector('#f8_trim'), pa = f.querySelector('#f8_paper'), pg = f.querySelector('#f8_pages');
+      const s0 = state();
+      tr.value = s0.trimKey; pa.value = s0.paperKey; pg.value = String(s0.pages);
+      const upd = () => {
+        const s = state();
+        const c = calc(s);
+        fmtNote.style.display = s.fmt === 'ebook' ? 'block' : 'none';
+        if (document.activeElement !== tr && stepDetail.style.display !== 'none') tr.value = s.trimKey;
+        if (document.activeElement !== pa && stepDetail.style.display !== 'none') pa.value = s.paperKey;
+        if (document.activeElement !== pg && stepDetail.style.display !== 'none') pg.value = String(s.pages);
+        res.textContent =
+          'Trim: ' + s.trim.label + ' · Paper: ' + s.paper.name + ' · ' + c.pages + '쪽\n' +
+          '책등 두께: ' + c.spineIn.toFixed(3) + ' in (' + c.spineMm.toFixed(1) + ' mm)\n' +
+          '표지 펼침 규격(도련 0.125" 포함): ' + c.coverW.toFixed(2) + ' × ' + c.coverH.toFixed(2) + ' in\n' +
+          'KDP Paperback 인쇄비: ' + money(c.print) + ' (' + (c.pages <= 110 ? '고정 $2.30' : '$1.00 + ' + c.pages + '쪽×$0.012') + ')\n' +
+          'Paperback 로열티 (' + money(s.price) + ' · ' + (c.pbRate * 100) + '%): ' + money(c.pbRoy) + (s.price < c.minList ? '  ⚠ 최소 정가 ' + money(c.minList) + ' 미달' : '');
+      };
+      tr.addEventListener('change', () => { setLS('calc_trim', tr.value); syncCalcInputs(); computeUS(); });
+      pa.addEventListener('change', () => { setLS('calc_paper', pa.value); syncCalcInputs(); computeUS(); });
+      pg.addEventListener('input', () => { setLS('calc_pages', pg.value); syncCalcInputs(); computeUS(); });
+      pg.addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+      usLiveRefresh = upd;
+      upd();
+      currentSummaryFn = () => { const s = state(); const c = calc(s); return s.trim.short + ' · ' + c.pages + '쪽 · 책등 ' + c.spineIn.toFixed(3) + ' in'; };
+    } else if (id === 9) {
+      const stores = ['Amazon KDP', 'Google Play Books', 'Kobo', 'Apple Books'];
+      const res = document.createElement('div');
+      res.className = 'result-box';
+      detailBody.appendChild(res);
+      const upd = () => {
+        const picked = stores.filter((_, i) => getLS('f9_s_' + i) === '1');
+        res.textContent = picked.length ? ('배포처(' + picked.length + '곳): ' + picked.join(', ')) : '글로벌 배포를 진행한 플랫폼을 눌러 선택하세요.';
+        return picked;
+      };
+      detailBody.appendChild(usChips(stores, 'f9_s', upd));
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = 'KDP 외 플랫폼은 각 서비스의 공식 사이트에서 직접 등록합니다. KDP Select(90일 독점)에 참여하면 그 기간에는 다른 플랫폼에서 같은 전자책을 판매할 수 없는 조건이 있으니 확인 후 결정하세요.';
+      detailBody.appendChild(note);
+      upd();
+      currentSummaryFn = () => { const p = upd(); return p.length ? (p.length + '곳 (' + p.slice(0, 2).join('·') + ')') : '배포처 미선택'; };
+    } else if (id === 10) {
+      detailBody.appendChild(usCheck('f10_author', 'Amazon Author Central 프로필 등록 (사진·약력·도서 연결)'));
+      detailBody.appendChild(usCheck('f10_aplus', 'A+ Content(브랜드 스토리·비교표) 기획 또는 등록'));
+      detailBody.appendChild(usCheck('f10_review', '편집자 리뷰(Editorial Reviews) 또는 저자 소개 문구 준비'));
+      detailBody.appendChild(usCheck('f10_look', 'Kindle Look Inside / 표지·미리보기 확인'));
+      currentSummaryFn = () => 'Author Central·A+ ' + ['f10_author', 'f10_aplus', 'f10_review', 'f10_look'].filter(k => getLS(k) === '1').length + '/4';
+    } else if (id === 11) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f11_status">미국 저작권 등록 상태 (선택)</label><select id="f11_status"><option value="미등록">미등록</option><option value="검토 중">검토 중</option><option value="등록 완료">등록 완료</option></select>';
+      detailBody.appendChild(f);
+      const m = document.createElement('div');
+      m.className = 'field';
+      m.innerHTML = '<label for="f11_memo">메모 (선택)</label><input type="text" id="f11_memo" placeholder="예: 등록 신청번호·일자">';
+      detailBody.appendChild(m);
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = '미국 저작권 등록은 선택 사항입니다. 등록하지 않아도 저작권은 발생하지만, 미국에서 침해 소송을 제기하거나 법정손해배상·변호사 비용을 청구하려면 등록이 필요할 수 있습니다. 신청은 U.S. Copyright Office 공식 사이트에서 직접 진행하며, 수수료는 공식 사이트에서 확인하세요.';
+      detailBody.appendChild(note);
+      const sel = f.querySelector('select'), memo = m.querySelector('input');
+      if (getLS('f11_status')) sel.value = getLS('f11_status');
+      memo.value = getLS('f11_memo');
+      sel.addEventListener('change', () => setLS('f11_status', sel.value));
+      memo.addEventListener('input', () => setLS('f11_memo', memo.value));
+      currentSummaryFn = () => sel.value + (memo.value.trim() ? ' · ' + memo.value.trim() : '');
+    } else if (id === 12) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f12_url">공식 랜딩(도서 소개) 페이지 주소</label><input type="text" id="f12_url" placeholder="https://...">';
+      detailBody.appendChild(f);
+      const u = f.querySelector('input');
+      u.value = getLS('f12_url');
+      u.addEventListener('input', () => setLS('f12_url', u.value));
+      detailBody.appendChild(usCheck('f12_g', 'Google Search Console 등록'));
+      detailBody.appendChild(usCheck('f12_b', 'Bing Webmaster Tools 등록'));
+      detailBody.appendChild(usCheck('f12_amz', 'Amazon Author 페이지 · 도서 페이지 연결 확인'));
+      currentSummaryFn = () => '검색·랜딩 ' + ['f12_g', 'f12_b', 'f12_amz'].filter(k => getLS(k) === '1').length + '/3';
+    }
+  }
+
+  function openUSReport() {
+    document.getElementById('tab-steps').click();
+    stepsOverview.style.display = 'none';
+    stepDetail.style.display = 'none';
+    stepsReport.style.display = 'flex';
+    const doneSteps = STEPS.filter(s => getLS(chkKey(s.id)) === '1');
+    $('usReportBadge').textContent = doneSteps.length + ' / 12 완료';
+    const s = state();
+    const c = calc(s);
+    $('usReportSpecBox').textContent =
+      '사양: ' + s.trim.label + ' · ' + s.paper.name + ' · ' + c.pages + '쪽 · 정가 ' + money(s.price) + ' · 책등 ' + c.spineIn.toFixed(3) + ' in (' + c.spineMm.toFixed(1) + ' mm)\n' +
+      'KDP eBook 로열티: 70% ' + (c.inBand ? money(Math.max(0, c.kdp70)) : '해당 없음') + ' / 35% ' + money(c.kdp35) + ' · Paperback ' + money(c.pbRoy);
+    const listEl = $('usReportList');
+    listEl.innerHTML = '';
+    STEPS.forEach(st => {
+      const done = getLS(chkKey(st.id)) === '1';
+      const sum = getLS(resKey(st.id)) || (done ? '완료됨' : '미진행');
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'step-btn' + (done ? ' done' : '');
+      row.style.minHeight = '54px';
+      row.style.padding = '10px 12px';
+      row.innerHTML =
+        '<div class="step-btn-top">' +
+          '<span class="step-title" style="font-size:13.5px;">' + pad2(st.id) + '. ' + esc(st.title) + '</span>' +
+          '<span class="step-badge">' + (done ? '완료' : '이동') + '</span>' +
+        '</div>' +
+        '<div class="step-summary">' + esc(sum) + '</div>';
+      row.addEventListener('click', () => {
+        stepsReport.style.display = 'none';
+        openUSStep(st.id);
+      });
+      listEl.appendChild(row);
+    });
+    const lines = [];
+    lines.push('[전자책 출판 도우미 — 미국·글로벌 진행 현황]');
+    lines.push('완료: ' + doneSteps.length + '/12 | 사양: ' + s.trim.label + ' / ' + s.paper.name + ' / ' + c.pages + '쪽 / 정가 ' + money(s.price) + ' / 책등 ' + c.spineIn.toFixed(3) + ' in (' + c.spineMm.toFixed(1) + ' mm)');
+    lines.push('KDP eBook 70%: ' + (c.inBand ? money(Math.max(0, c.kdp70)) : '해당 없음') + ' | 35%: ' + money(c.kdp35) + ' | Paperback: ' + money(c.pbRoy));
+    lines.push('');
+    STEPS.forEach(st => {
+      const done = getLS(chkKey(st.id)) === '1';
+      const sum = getLS(resKey(st.id)) || (done ? '완료' : '미진행');
+      lines.push((done ? '[완료] ' : '[대기] ') + pad2(st.id) + '. ' + st.title + ' — ' + sum);
+    });
+    const reportStr = lines.join('\n');
+    $('usReportText').value = reportStr;
+    try {
+      const dl = $('usBtnDownloadReport');
+      if (dl.dataset.url) URL.revokeObjectURL(dl.dataset.url);
+      const blob = new Blob([reportStr], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      dl.href = url;
+      dl.dataset.url = url;
+      const safeTitle = (getLS('f2_title') || 'KDP_출판_진행기록').replace(/[\\/:*?"<>|]/g, '_');
+      dl.download = safeTitle + '.txt';
+    } catch (e) {}
+  }
+
+  /* ---- Events ---- */
+  $('usBtnOpenReport').addEventListener('click', openUSReport);
+  $('usBtnCloseReport').addEventListener('click', () => {
+    stepsReport.style.display = 'none';
+    stepsOverview.style.display = 'flex';
+    renderUSGrid();
+  });
+  $('usBtnBackList').addEventListener('click', () => {
+    usLiveRefresh = null;
+    stepDetail.style.display = 'none';
+    stepsReport.style.display = 'none';
+    stepsOverview.style.display = 'flex';
+    renderUSGrid();
+  });
+  $('usBtnPrevStep').addEventListener('click', () => { if (activeStepId > 1) openUSStep(activeStepId - 1); });
+  $('usBtnNextStep').addEventListener('click', () => { if (activeStepId < 12) openUSStep(activeStepId + 1); });
+  $('usBtnCompleteStep').addEventListener('click', () => {
+    if (!activeStepId) return;
+    const custom = $('usInCustomSummary').value.trim();
+    const autoSum = currentSummaryFn();
+    const prevSum = getLS(resKey(activeStepId));
+    const summary = (custom && custom !== prevSum) ? custom : (autoSum || custom || '완료됨');
+    setLS(chkKey(activeStepId), '1');
+    setLS(resKey(activeStepId), summary);
+    $('usInCustomSummary').value = summary;
+    syncUSDetailHeader(activeStepId);
+    updateUSProgress();
+    const doneNow = STEPS.filter(s => getLS(chkKey(s.id)) === '1').length;
+    showUSToast(doneNow === 12 ? '12단계 모두 완료! 상단 [진행 현황]에서 기록을 확인하세요.' : ('저장됐어요! (' + summary + ')'));
+  });
+  $('usBtnReopenStep').addEventListener('click', () => {
+    if (!activeStepId) return;
+    setLS(chkKey(activeStepId), '0');
+    syncUSDetailHeader(activeStepId);
+    updateUSProgress();
+    showUSToast('완료 상태를 해제했어요. 수정 후 다시 저장하세요.');
+  });
+  $('usBtnClearStepAsk').addEventListener('click', () => $('usConfirmStepClear').classList.add('open'));
+  $('usBtnClearStepCancel').addEventListener('click', () => $('usConfirmStepClear').classList.remove('open'));
+  $('usBtnClearStepConfirm').addEventListener('click', () => {
+    if (!activeStepId) return;
+    delLS(chkKey(activeStepId));
+    delLS(resKey(activeStepId));
+    (STEP_KEYS[activeStepId] || []).forEach(k => delLS(k));
+    openUSStep(activeStepId);
+    updateUSProgress();
+    showUSToast('이 단계를 비웠어요. 새로 입력할 수 있습니다.');
+  });
+  $('usBtnResetAsk').addEventListener('click', () => $('usConfirmReset').classList.add('open'));
+  $('usBtnResetCancel').addEventListener('click', () => $('usConfirmReset').classList.remove('open'));
+  $('usBtnResetConfirm').addEventListener('click', () => {
+    STEPS.forEach(s => {
+      delLS(chkKey(s.id));
+      delLS(resKey(s.id));
+      (STEP_KEYS[s.id] || []).forEach(k => delLS(k));
+    });
+    $('usConfirmReset').classList.remove('open');
+    renderUSGrid();
+  });
+
+  // Calculator inputs
+  $('usInTrim').addEventListener('change', () => { setLS('calc_trim', $('usInTrim').value); computeUS(); });
+  $('usInPaper').addEventListener('change', () => { setLS('calc_paper', $('usInPaper').value); computeUS(); });
+  $('usInPages').addEventListener('input', () => { setLS('calc_pages', $('usInPages').value); computeUS(); });
+  $('usInPages').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+  $('usInPrice').addEventListener('input', () => { setLS('calc_price', $('usInPrice').value); computeUS(); });
+  $('usInPrice').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+  $('usInMb').addEventListener('input', () => { setLS('calc_mb', $('usInMb').value); computeUS(); });
+  $('usInMb').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+
+  document.querySelectorAll('[data-us-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [tr, pg, pa, pr, mb] = btn.dataset.usPreset.split(',');
+      setLS('calc_trim', tr); setLS('calc_pages', pg); setLS('calc_paper', pa); setLS('calc_price', pr); setLS('calc_mb', mb);
+      syncCalcInputs();
+      computeUS();
+    });
+  });
+
+  // Format filter (ebook only / paperback too)
+  $('usFmtBoth').addEventListener('click', () => { setLS('fmt', 'both'); computeUS(); });
+  $('usFmtEbook').addEventListener('click', () => { setLS('fmt', 'ebook'); computeUS(); });
+
+  /* ---- Market switch (KR / US) ---- */
+  const MARKET_KEY = 'ebook_helper_market';
+  function storedMarket() {
+    try { return localStorage.getItem(MARKET_KEY) === 'us' ? 'us' : 'kr'; } catch (e) { return 'kr'; }
+  }
+  function currentTabId() {
+    const active = document.querySelector('.tab[aria-selected="true"]');
+    return active ? active.id : 'tab-steps';
+  }
+  function applyMarket(m, persist) {
+    const market = m === 'us' ? 'us' : 'kr';
+    if (persist !== false) { try { localStorage.setItem(MARKET_KEY, market); } catch (e) {} }
+    const isUs = market === 'us';
+    $('heroKr').hidden = isUs;
+    $('heroUs').hidden = !isUs;
+    $('mktKr').classList.toggle('active', !isUs);
+    $('mktKr').setAttribute('aria-pressed', String(!isUs));
+    $('mktUs').classList.toggle('active', isUs);
+    $('mktUs').setAttribute('aria-pressed', String(isUs));
+    const tabEl = document.getElementById(currentTabId());
+    const basePanel = tabEl ? tabEl.dataset.panel : 'panel-steps';
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById((isUs ? 'us-' : '') + basePanel);
+    if (target) target.classList.add('active');
+    if (isUs) computeUS();
+  }
+  window.__getMarket = storedMarket;
+  window.__syncMarketPanels = function() { applyMarket(storedMarket(), false); };
+  $('mktKr').addEventListener('click', () => applyMarket('kr'));
+  $('mktUs').addEventListener('click', () => applyMarket('us'));
+
+  /* ---- Init ---- */
+  syncCalcInputs();
+  computeUS();
+  renderUSGrid();
+  applyMarket(storedMarket(), false);
+})();
+
 </script>
 <script>
 if ('serviceWorker' in navigator) {
