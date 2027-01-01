@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전자책 출판 도우미</title>
+<meta name="description" content="전자책 출판의 12단계 진행, 판권지·ISBN·납본·정산 계산을 한 화면에서 돕는 무료 웹앱. 모든 입력값은 내 기기의 브라우저에만 저장됩니다.">
+<meta name="theme-color" content="#2563EB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="출판도우미">
+<style>
+:root {
+  --ground: #F2F7FD;
+  --card: #FFFFFF;
+  --fill: #EEF4FC;
+  --text: #162238;
+  --quiet: #52637D;
+  --faint: #8496B0;
+  --key: #2563EB;
+  --on-key: #FFFFFF;
+  --green: #047857;
+  --green-bg: #E7F9F1;
+  --amber: #B45309;
+  --amber-bg: #FEF5E3;
+  --red: #B91C1C;
+  --red-bg: #FEECEC;
+  --line: #E2EBF6;
+  --radius-card: 20px;
+  --radius-part: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0F172A;
+    --card: #172236;
+    --fill: rgb(96 165 250 / .12);
+    --line: rgb(255 255 255 / .08);
+    --text: #F1F5F9;
+    --quiet: #B0C0D6;
+    --faint: #7E92AE;
+    --key: #3B82F6;
+    --on-key: #FFFFFF;
+    --green: #34D399;
+    --green-bg: rgb(52 211 153 / .16);
+    --amber: #FBBF24;
+    --amber-bg: rgb(251 191 36 / .16);
+    --red: #F87171;
+    --red-bg: rgb(248 113 113 / .16);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.45;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero {
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 22px 22px 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hero-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: rgb(255 255 255 / .76);
+}
+.hero-badge {
+  font-size: 12px;
+  color: rgb(255 255 255 / .95);
+  background: rgb(255 255 255 / .16);
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.hero-stat {
+  background: rgb(255 255 255 / .12);
+  border-radius: var(--radius-part);
+  padding: 10px 12px;
+}
+.hero-stat .lbl { font-size: 12px; color: rgb(255 255 255 / .74); }
+.hero-stat .val { margin-top: 2px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.hero-stat .val .unit { font-size: 12px; font-weight: 500; color: rgb(255 255 255 / .76); margin-left: 2px; }
+.progress-track { height: 6px; border-radius: 999px; background: rgb(255 255 255 / .22); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: #FFFFFF; border-radius: 999px; transition: width 180ms ease-out; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 5px;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+.tab:active { transform: scale(.97); }
+
+.panel { display: none; flex-direction: column; gap: 14px; }
+.panel.active { display: flex; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.card h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 460px) {
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .hero-stats { gap: 8px; }
+  .hero-stat { padding: 9px 10px; }
+  .hero-stat .val { font-size: 16px; }
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--quiet); }
+.field input[type="number"],
+.field input[type="text"],
+.field input[type="date"],
+.field textarea,
+.field select {
+  appearance: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-part);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  outline: none;
+}
+.field textarea {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.field select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--quiet) 50%),
+                    linear-gradient(135deg, var(--quiet) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.metric { background: var(--fill); border-radius: var(--radius-part); padding: 12px 14px; }
+.metric .m-lbl { font-size: 12px; color: var(--quiet); }
+.metric .m-val { margin-top: 3px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.metric .m-val .unit { font-size: 13px; font-weight: 500; color: var(--quiet); margin-left: 2px; }
+.metric .m-note { margin-top: 2px; font-size: 12px; color: var(--quiet); }
+
+.preset-row, .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip:active { transform: scale(.97); }
+.chip.active { background: var(--key); color: var(--on-key); }
+
+/* Step grid buttons */
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .step-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.step-btn {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 13px 14px;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 120ms ease-out;
+}
+.step-btn:active { transform: scale(.975); }
+.step-btn-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.step-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.step-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.step-btn.done {
+  background: var(--green-bg);
+}
+.step-btn.done .step-badge {
+  background: var(--card);
+  color: var(--green);
+}
+.step-btn.done .step-num {
+  color: var(--green);
+}
+.step-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.step-summary {
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Step detail view */
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.back-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.back-btn:active { transform: scale(.97); }
+.result-box {
+  background: var(--fill);
+  border-radius: var(--radius-part);
+  padding: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.result-box.ok { background: var(--green-bg); color: var(--green); font-weight: 600; }
+.result-box.warn { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+.result-box.bad { background: var(--red-bg); color: var(--red); font-weight: 600; }
+
+.mini-chk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 4px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.mini-chk-box {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid var(--quiet);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-key);
+}
+.mini-chk[aria-checked="true"] .mini-chk-box {
+  background: var(--key);
+  border-color: var(--key);
+}
+.glyph { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.action-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.btn-primary {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-part);
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.btn-primary:active { transform: scale(.97); }
+.btn-ghost {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-part);
+  cursor: pointer;
+}
+.btn-ghost:active { transform: scale(.97); }
+.btn-danger { color: var(--red); }
+
+.table-list { display: flex; flex-direction: column; gap: 4px; }
+.t-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 4px; min-height: 52px; }
+.t-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.t-name { font-size: 15px; font-weight: 600; }
+.t-desc { font-size: 12.5px; color: var(--quiet); }
+.t-right { text-align: right; white-space: nowrap; }
+.t-num { font-size: 16px; font-weight: 700; }
+.t-sub { font-size: 12px; color: var(--quiet); }
+
+.btn-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.note { font-size: 12.5px; color: var(--quiet); line-height: 1.5; margin: 0; }
+.foot { text-align: center; font-size: 12px; color: var(--faint); padding-top: 6px; line-height: 1.8; }
+.foot a { color: var(--quiet); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 4px 6px; }
+.confirm-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; background: var(--fill); padding: 10px 12px; border-radius: var(--radius-part); font-size: 13px; }
+.confirm-bar.open { display: flex; }
+.link-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-decoration: none;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-part);
+  transition: transform 120ms ease-out;
+}
+.link-btn:active { transform: scale(.98); }
+.link-btn-sub { font-size: 12px; color: var(--quiet); font-weight: 500; white-space: nowrap; }
+.official-links { display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  display: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  text-align: center;
+}
+.toast.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>전자책 출판 도우미</h1>
+        <p class="hero-sub">12단계 버튼 진행 · 결과 자동 생성 · 정산/책등 계산</p>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <span class="hero-badge" id="heroProgressText">0 / 12 완료</span>
+        <button type="button" class="hero-badge" id="btnOpenReport" style="border:0;cursor:pointer;font-family:inherit;font-weight:700;">진행 현황</button>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="lbl">책등 두께</div>
+        <div class="val"><span id="heroSpine">7.2</span><span class="unit">mm</span></div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">전자책 정산</div>
+        <div class="val"><span id="heroEbook">6,930</span><span class="unit">원</span></div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">POD 정산</div>
+        <div class="val"><span id="heroPod">1,980</span><span class="unit">원</span></div>
+      </div>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="heroProgressFill"></div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="출판 도구">
+    <button class="tab" role="tab" id="tab-steps" aria-selected="true" data-panel="panel-steps">12단계 진행</button>
+    <button class="tab" role="tab" id="tab-calc" aria-selected="false" data-panel="panel-calc">책등 · 손익</button>
+    <button class="tab" role="tab" id="tab-fee" aria-selected="false" data-panel="panel-fee">정산 비교</button>
+  </nav>
+
+  <!-- TAB 1: 12-STEP BUTTON WORKFLOW -->
+  <section class="panel active" id="panel-steps" role="tabpanel" aria-labelledby="tab-steps">
+    <div class="card" id="stepsOverview">
+      <div class="btn-row">
+        <h2>단계를 눌러 결과 만들기</h2>
+        <button type="button" class="btn-ghost btn-danger" id="btnResetAsk">초기화</button>
+      </div>
+      <div class="confirm-bar" id="confirmReset">
+        <span>12단계 완료 기록과 입력값을 비울까요?</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-ghost" id="btnResetCancel">취소</button>
+          <button type="button" class="btn-ghost btn-danger" id="btnResetConfirm">비우기</button>
+        </div>
+      </div>
+      <div class="step-grid" id="stepGrid"></div>
+      <button type="button" class="btn-primary" id="btnQuickSaveDone">완료된 사항 보관함에 저장 (0/12)</button>
+      <div class="toast" id="quickSaveToast"></div>
+    </div>
+
+    <div class="card" id="stepDetail" style="display:none;">
+      <div class="detail-head">
+        <button type="button" class="back-btn" id="btnBackList">← 목록으로</button>
+        <span class="step-badge" id="detailBadge">미완료</span>
+      </div>
+      <div>
+        <div class="step-num" id="detailNum">STEP 01</div>
+        <h2 id="detailTitle" style="font-size:19px;margin-top:2px;">단계 제목</h2>
+        <p class="note" id="detailTip" style="margin-top:4px;"></p>
+      </div>
+      <div id="savedResultWrap" style="display:none;flex-direction:column;gap:8px;">
+        <div class="result-box ok" id="savedResultBox"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-ghost" id="btnReopenStep">완료 해제</button>
+          <button type="button" class="btn-ghost btn-danger" id="btnClearStepAsk">이 단계 비우기</button>
+        </div>
+        <div class="confirm-bar" id="confirmStepClear">
+          <span>이 단계의 입력값과 결과를 모두 지울까요?</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-ghost" id="btnClearStepCancel">취소</button>
+            <button type="button" class="btn-ghost btn-danger" id="btnClearStepConfirm">지우기</button>
+          </div>
+        </div>
+      </div>
+      <div id="detailBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="field" id="customSummaryWrap">
+        <label for="inCustomSummary">한 줄 요약 결과 (직접 수정 가능)</label>
+        <input type="text" id="inCustomSummary" placeholder="비워 두면 위 입력값으로 자동 생성됩니다">
+      </div>
+      <div class="toast" id="detailToast"></div>
+      <div class="action-bar">
+        <button type="button" class="btn-ghost" id="btnPrevStep">이전</button>
+        <button type="button" class="btn-primary" id="btnCompleteStep">이 단계 완료 저장</button>
+        <button type="button" class="btn-ghost" id="btnNextStep">다음</button>
+      </div>
+    </div>
+
+    <div class="card" id="stepsReport" style="display:none;">
+      <div class="detail-head">
+        <button type="button" class="back-btn" id="btnCloseReport">← 돌아가기</button>
+        <span class="step-badge" id="reportBadge">0 / 12</span>
+      </div>
+      <h2>중간 진행 현황 요약</h2>
+      <div class="result-box" id="reportSpecBox"></div>
+      <div id="reportList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="field">
+        <label for="reportText">전체 요약 텍스트 (길게 눌러 복사)</label>
+        <textarea id="reportText" readonly style="min-height:160px;font-size:13px;"></textarea>
+      </div>
+      <div class="field">
+        <label for="inArchiveTitle">보관함에 저장할 도서명</label>
+        <input type="text" id="inArchiveTitle" placeholder="예: 오디오 길라잡이 입문편">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-primary" id="btnSaveArchive" style="flex:1;min-width:160px;">완료 기록으로 따로 저장</button>
+        <a class="btn-ghost" id="btnDownloadReport" download="전자책_출판_진행기록.txt" href="#" style="display:inline-flex;align-items:center;text-decoration:none;">파일로 저장 (.txt)</a>
+      </div>
+      <div class="toast" id="reportToast"></div>
+    </div>
+
+    <div class="card" id="archiveCard">
+      <div class="btn-row">
+        <h2>완료 기록 보관함</h2>
+        <span class="step-badge" id="archiveCountBadge">0건</span>
+      </div>
+      <p class="note" id="archiveEmpty">아직 따로 저장된 완료 기록이 없어요. 상단 [진행 현황]에서 언제든 현재 기록을 보관함에 저장할 수 있습니다.</p>
+      <div id="archiveList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="card" id="officialLinksCard">
+      <h2>공식 사이트 바로가기</h2>
+      <div class="result-box ok">비밀번호·계좌번호는 이 웹앱에 저장되지 않으며 각 공식 사이트에서 직접 로그인하세요.</div>
+      <p class="note">아래 버튼은 각 기관·서점의 공식 사이트를 새 창으로 엽니다. 로그인과 등록은 해당 사이트에서 직접 진행하세요.</p>
+      <div class="official-links">
+        <a class="link-btn" href="https://www.nl.go.kr/seoji/" target="_blank" rel="noopener noreferrer">
+          <span>국립중앙도서관 (ISBN · 납본)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://www.upaper.kr/" target="_blank" rel="noopener noreferrer">
+          <span>유페이퍼 (전자책 출판·판매)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://partner.kyobobook.co.kr/" target="_blank" rel="noopener noreferrer">
+          <span>교보문고 파트너센터 (POD)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+        <a class="link-btn" href="https://kdp.amazon.com/" target="_blank" rel="noopener noreferrer">
+          <span>Amazon KDP (W-8BEN)</span>
+          <span class="link-btn-sub">공식 사이트 →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CALCULATOR -->
+  <section class="panel" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="card">
+      <h2>도서 사양 입력</h2>
+      <div class="preset-row" aria-label="빠른 예시">
+        <button class="chip" type="button" data-preset="112,9900,100w,a5new">112쪽 · 9,900원</button>
+        <button class="chip" type="button" data-preset="154,18000,100w,a5new">154쪽 · 18,000원</button>
+        <button class="chip" type="button" data-preset="240,16000,80c,a5new">240쪽 · 16,000원</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="inTrim">판형</label>
+          <select id="inTrim">
+            <option value="a5new">NEW A5 신국판 (152×225mm)</option>
+            <option value="a5">국판 (148×210mm)</option>
+            <option value="b6">사륙판/B6 (128×188mm)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inPaper">내지 용지</label>
+          <select id="inPaper">
+            <option value="100w">백색모조 100g (컬러 POD 권장)</option>
+            <option value="80c">미색모조 80g (소설·에세이)</option>
+            <option value="80w">백색모조 80g (일반 단행본)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inPages">총 페이지 수 (쪽)</label>
+          <input type="number" id="inPages" min="40" max="1000" step="2" value="112" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="inPrice">판매 정가 (원)</label>
+          <input type="number" id="inPrice" min="1000" max="200000" step="100" value="9900" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>자동 계산 결과</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="m-lbl">예상 책등 두께</div>
+          <div class="m-val"><span id="outSpine">7.2</span><span class="unit">mm</span></div>
+          <div class="m-note">표지 두께·무선제본 기준 추정치</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">표지 펼침 규격 (도련 3mm)</div>
+          <div class="m-val" style="font-size:17px;"><span id="outCover">317.2×231</span><span class="unit">mm</span></div>
+          <div class="m-note">최종 제작 전 인쇄소 계산기 재확인</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">종이책 납본 직접 구매 (2부)</div>
+          <div class="m-val"><span id="outDeposit">19,800</span><span class="unit">원</span></div>
+          <div class="m-note">발행 후 30일 이내 국립중앙도서관</div>
+        </div>
+        <div class="metric">
+          <div class="m-lbl">납본비 회수 손익분기 (POD)</div>
+          <div class="m-val"><span id="outBreakEven">10</span><span class="unit">권</span></div>
+          <div class="m-note">종이책 정산 20% 기준</div>
+        </div>
+      </div>
+      <p class="note">책등 계산식은 POD 백색모조 100g 실측 기준(112쪽≈7.2mm, 154쪽≈9.6mm)을 반영한 근사치예요. 서점·인쇄소별 용지 평량이 조금씩 다를 수 있어 업로드 직전 자동 계산값과 꼭 대조하세요.</p>
+    </div>
+  </section>
+
+  <!-- TAB 3: FEE COMPARISON -->
+  <section class="panel" id="panel-fee" role="tabpanel" aria-labelledby="tab-fee">
+    <div class="card">
+      <h2>정가 <span id="feePriceLabel">9,900</span>원 기준 권당 정산</h2>
+      <div class="table-list">
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">유페이퍼 eBook</span>
+            <span class="t-desc">저자 정산 70% · 익월 25일경 정산</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="feeUpaper">6,930원</div>
+            <div class="t-sub" id="feeUpaperCoupon">10% 쿠폰 시 6,237원</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">교보문고 · 예스24 eBook</span>
+            <span class="t-desc">유통·출판사 계약 기준 약 70% (도서정가제 준수)</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="feeKrStore">6,930원</div>
+            <div class="t-sub">10% 쿠폰가 <span id="feeCouponPrice">8,910</span>원</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">교보 바로출판 POD 종이책</span>
+            <span class="t-desc">초기 제작·보관비 0원 · 출판사 정산 20%</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="feePod">1,980원</div>
+            <div class="t-sub">인쇄·배송·유통 80%</div>
+          </div>
+        </div>
+        <div class="t-row">
+          <div class="t-left">
+            <span class="t-name">Amazon KDP (70% 로열티)</span>
+            <span class="t-desc">세율·배송 용량비 차감 전 기준 (원화 환산 참고)</span>
+          </div>
+          <div class="t-right">
+            <div class="t-num" id="feeKdp70">6,930원</div>
+            <div class="t-sub">조건 미충족 시 35% (<span id="feeKdp35">3,465</span>원)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>도서정가제 · 수수료 핵심 체크</h2>
+      <p class="note">
+        1. 국내 신간은 <strong>최대 10% 할인(또는 10% 할인 + 5% 적립)</strong>까지만 허용돼요. 서점 자체 쿠폰에 출판사가 추가 할인을 얹으면 위반 소지가 있어요.<br>
+        2. 전자책(70%)과 종이책 POD(20%)는 별도 상품이라 종이책을 추가해도 기존 전자책 수익률이 줄어들지는 않아요.<br>
+        3. Amazon KDP는 일본 마켓(¥1,250 상한 등)처럼 국가별 70% 로열티 가격 구간이 따로 있으니 등록 시 꼭 확인하세요.
+      </p>
+    </div>
+  </section>
+
+  <div class="foot">제작 · 사운딕스(SOUNDIX) · 모든 입력값은 이 기기에 자동 저장됩니다<br><a href="privacy.html">개인정보처리방침</a></div>
+</div>
+
+<script>
+(function() {
+  const TRIMS = {
+    a5new: { w: 152, h: 225, bleed: 3 },
+    a5:    { w: 148, h: 210, bleed: 3 },
+    b6:    { w: 128, h: 188, bleed: 3 }
+  };
+  const PAPERS = {
+    '100w': { perSheet: 0.118, cover: 0.55 },
+    '80c':  { perSheet: 0.105, cover: 0.55 },
+    '80w':  { perSheet: 0.095, cover: 0.55 }
+  };
+  const STEPS = [
+    { id: 1, title: 'EPUBCheck 검증', tip: '업로드 전 EPUB 오류 0건과 목차·이미지 링크를 확인합니다.' },
+    { id: 2, title: '판권지 · AI 고지 생성', tip: '정보를 입력하면 복사해서 바로 쓸 수 있는 판권지가 만들어집니다.' },
+    { id: 3, title: '과장 표현 자동 스캔', tip: '책 소개나 홍보 문구에서 문제 될 만한 표현을 즉시 찾습니다.' },
+    { id: 4, title: '발행자번호 발급', tip: '국립중앙도서관 발행자번호를 발급받고 기록해 둡니다.' },
+    { id: 5, title: '전자책 ISBN · 부가기호', tip: '전자책용 ISBN과 부가기호를 입력해 표기를 정리합니다.' },
+    { id: 6, title: '온라인 자료 납본 신청', tip: '전자책 발행 후 온라인 납본 상태와 번호를 기록합니다.' },
+    { id: 7, title: '종이책 2부 납본 기한', tip: '실제 발행일을 넣으면 30일 마감일과 구매 비용을 계산합니다.' },
+    { id: 8, title: '국내 서점 입점 등록', tip: '등록을 마친 국내 판매처를 눌러 진행 현황을 정리합니다.' },
+    { id: 9, title: '도서정가제 10% 쿠폰', tip: '현재 정가 기준 허용 할인·적립 한도를 자동으로 계산합니다.' },
+    { id: 10, title: '정산 계좌 · 일정 메모', tip: '세금 구분과 정산일을 기기 안에만 안전하게 메모합니다.' },
+    { id: 11, title: '해외 플랫폼 · W-8BEN', tip: '해외 판매처와 미국 세금정보(W-8BEN) 제출 여부를 정리합니다.' },
+    { id: 12, title: '공식 페이지 · 검색 등록', tip: '소개 페이지 주소와 검색엔진 색인 현황을 최종 요약합니다.' }
+  ];
+  const BANNED = ['국내 최초', '한국 최초', '세계 최초', '국내 유일', '세계 유일', '100% 보장', '무조건', '최고의', '완벽한'];
+  const KR_STORES = ['유페이퍼', '교보문고', '예스24', '북큐브', '알라딘', '밀리의서재'];
+  const GL_STORES = ['Amazon KDP', 'Google Play', 'Kobo', 'Apple Books', 'Pubu'];
+
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  const getLS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const setLS = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+  const delLS = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const pad2 = n => String(n).padStart(2, '0');
+  const chkKey = id => 'chk_' + pad2(id);
+  const resKey = id => 'res_' + pad2(id);
+
+  // Calculator
+  const inTrim = document.getElementById('inTrim');
+  const inPaper = document.getElementById('inPaper');
+  const inPages = document.getElementById('inPages');
+  const inPrice = document.getElementById('inPrice');
+  if (getLS('calc_trim')) inTrim.value = getLS('calc_trim');
+  if (getLS('calc_paper')) inPaper.value = getLS('calc_paper');
+  if (getLS('calc_pages')) inPages.value = getLS('calc_pages');
+  if (getLS('calc_price')) inPrice.value = getLS('calc_price');
+
+  function getPrice() { return Math.max(0, parseInt(inPrice.value, 10) || 9900); }
+  function compute() {
+    const trim = TRIMS[inTrim.value] || TRIMS.a5new;
+    const paper = PAPERS[inPaper.value] || PAPERS['100w'];
+    const pages = Math.max(2, parseInt(inPages.value, 10) || 112);
+    const price = getPrice();
+    const spine = Math.round(((pages / 2) * paper.perSheet + paper.cover) * 10) / 10;
+    const coverW = Math.round((trim.w * 2 + spine + trim.bleed * 2) * 10) / 10;
+    const coverH = trim.h + trim.bleed * 2;
+    const ebookNet = Math.round(price * 0.7);
+    const podNet = Math.round(price * 0.2);
+    const depositCost = price * 2;
+    const breakEven = podNet > 0 ? Math.ceil(depositCost / podNet) : 0;
+    const couponPrice = Math.round(price * 0.9);
+    const upaperCouponNet = Math.round(couponPrice * 0.7);
+
+    document.getElementById('heroSpine').textContent = spine.toFixed(1);
+    document.getElementById('heroEbook').textContent = fmt(ebookNet);
+    document.getElementById('heroPod').textContent = fmt(podNet);
+    document.getElementById('outSpine').textContent = spine.toFixed(1);
+    document.getElementById('outCover').textContent = coverW.toFixed(1) + '×' + coverH;
+    document.getElementById('outDeposit').textContent = fmt(depositCost);
+    document.getElementById('outBreakEven').textContent = fmt(breakEven);
+    document.getElementById('feePriceLabel').textContent = fmt(price);
+    document.getElementById('feeUpaper').textContent = fmt(ebookNet) + '원';
+    document.getElementById('feeUpaperCoupon').textContent = '10% 쿠폰 시 ' + fmt(upaperCouponNet) + '원';
+    document.getElementById('feeKrStore').textContent = fmt(ebookNet) + '원';
+    document.getElementById('feeCouponPrice').textContent = fmt(couponPrice);
+    document.getElementById('feePod').textContent = fmt(podNet) + '원';
+    document.getElementById('feeKdp70').textContent = fmt(ebookNet) + '원';
+    document.getElementById('feeKdp35').textContent = fmt(price * 0.35);
+  }
+  inTrim.addEventListener('change', () => { setLS('calc_trim', inTrim.value); compute(); });
+  inPaper.addEventListener('change', () => { setLS('calc_paper', inPaper.value); compute(); });
+  inPages.addEventListener('input', () => { setLS('calc_pages', inPages.value); compute(); });
+  inPrice.addEventListener('input', () => { setLS('calc_price', inPrice.value); compute(); });
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [p, pr, pa, tr] = btn.dataset.preset.split(',');
+      inPages.value = p; inPrice.value = pr; inPaper.value = pa; inTrim.value = tr;
+      setLS('calc_pages', p); setLS('calc_price', pr); setLS('calc_paper', pa); setLS('calc_trim', tr);
+      compute();
+    });
+  });
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => x.setAttribute('aria-selected', 'false'));
+      panels.forEach(p => p.classList.remove('active'));
+      t.setAttribute('aria-selected', 'true');
+      document.getElementById(t.dataset.panel).classList.add('active');
+      try { sessionStorage.setItem('active_tab', t.id); } catch (e) {}
+    });
+  });
+
+  // Progress & Step Grid
+  const stepGrid = document.getElementById('stepGrid');
+  const stepsOverview = document.getElementById('stepsOverview');
+  const stepDetail = document.getElementById('stepDetail');
+  const stepsReport = document.getElementById('stepsReport');
+  const detailBody = document.getElementById('detailBody');
+  const detailToast = document.getElementById('detailToast');
+  let activeStepId = null;
+
+  function openReport() {
+    document.getElementById('tab-steps').click();
+    stepsOverview.style.display = 'none';
+    stepDetail.style.display = 'none';
+    stepsReport.style.display = 'flex';
+    const doneSteps = STEPS.filter(s => getLS(chkKey(s.id)) === '1');
+    document.getElementById('reportBadge').textContent = doneSteps.length + ' / 12 완료';
+    const price = getPrice();
+    const pages = Math.max(2, parseInt(inPages.value, 10) || 112);
+    const spine = document.getElementById('heroSpine').textContent;
+    document.getElementById('reportSpecBox').textContent =
+      '사양: ' + pages + '쪽 · 정가 ' + fmt(price) + '원 · 예상 책등 ' + spine + 'mm\n' +
+      '권당 정산: 전자책 ' + fmt(price * 0.7) + '원 / POD 종이책 ' + fmt(price * 0.2) + '원';
+
+    const listEl = document.getElementById('reportList');
+    listEl.innerHTML = '';
+    STEPS.forEach(s => {
+      const done = getLS(chkKey(s.id)) === '1';
+      const sum = getLS(resKey(s.id)) || (done ? '완료됨' : '미진행');
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'step-btn' + (done ? ' done' : '');
+      row.style.minHeight = '54px';
+      row.style.padding = '10px 12px';
+      row.innerHTML =
+        '<div class="step-btn-top">' +
+          '<span class="step-title" style="font-size:13.5px;">' + pad2(s.id) + '. ' + s.title + '</span>' +
+          '<span class="step-badge">' + (done ? '완료' : '이동') + '</span>' +
+        '</div>' +
+        '<div class="step-summary">' + escapeHtml(sum) + '</div>';
+      row.addEventListener('click', () => {
+        stepsReport.style.display = 'none';
+        openStep(s.id);
+      });
+      listEl.appendChild(row);
+    });
+
+    const lines = [];
+    lines.push('[전자책 출판 도우미 — 진행 현황]');
+    lines.push('완료: ' + doneSteps.length + '/12 | 사양: ' + pages + '쪽 / 정가 ' + fmt(price) + '원 / 책등 ' + spine + 'mm');
+    lines.push('');
+    STEPS.forEach(s => {
+      const done = getLS(chkKey(s.id)) === '1';
+      const sum = getLS(resKey(s.id)) || (done ? '완료' : '미진행');
+      lines.push((done ? '[완료] ' : '[대기] ') + pad2(s.id) + '. ' + s.title + ' — ' + sum);
+    });
+    const reportStr = lines.join('\n');
+    document.getElementById('reportText').value = reportStr;
+    document.getElementById('inArchiveTitle').value = getLS('f2_title') || '';
+    document.getElementById('reportToast').classList.remove('show');
+    // Prepare downloadable .txt blob URL
+    try {
+      const dl = document.getElementById('btnDownloadReport');
+      if (dl.dataset.url) URL.revokeObjectURL(dl.dataset.url);
+      const blob = new Blob([reportStr], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      dl.href = url;
+      dl.dataset.url = url;
+      const safeTitle = (getLS('f2_title') || '출판_진행기록').replace(/[\\/:*?"<>|]/g, '_');
+      dl.download = safeTitle + '.txt';
+    } catch (e) {}
+  }
+  document.getElementById('btnOpenReport').addEventListener('click', openReport);
+  document.getElementById('btnCloseReport').addEventListener('click', () => {
+    stepsReport.style.display = 'none';
+    stepsOverview.style.display = 'flex';
+    renderGrid();
+  });
+
+  // Archive (permanent saved snapshots per completed book)
+  function getArchiveIds() {
+    const raw = getLS('archive_ids');
+    if (!raw) return [];
+    return raw.split(',').filter(Boolean);
+  }
+  function renderArchive() {
+    const ids = getArchiveIds();
+    const list = document.getElementById('archiveList');
+    const empty = document.getElementById('archiveEmpty');
+    document.getElementById('archiveCountBadge').textContent = ids.length + '건';
+    list.innerHTML = '';
+    if (ids.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    ids.slice().reverse().forEach(aid => {
+      let item = null;
+      try { item = JSON.parse(getLS('arch_' + aid)); } catch (e) {}
+      if (!item) return;
+      const wrap = document.createElement('div');
+      wrap.style.background = 'var(--fill)';
+      wrap.style.borderRadius = '14px';
+      wrap.style.padding = '12px 14px';
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.gap = '8px';
+
+      const head = document.createElement('div');
+      head.style.display = 'flex';
+      head.style.justifyContent = 'space-between';
+      head.style.alignItems = 'center';
+      head.style.gap = '8px';
+      head.innerHTML =
+        '<div style="min-width:0;">' +
+          '<div style="font-size:14.5px;font-weight:700;">' + escapeHtml(item.title) + '</div>' +
+          '<div style="font-size:12px;color:var(--quiet);">' + escapeHtml(item.savedAt) + ' · ' + escapeHtml(item.progress) + '</div>' +
+        '</div>' +
+        '<span class="step-badge" style="background:var(--green-bg);color:var(--green);">보관됨</span>';
+      wrap.appendChild(head);
+
+      const detail = document.createElement('div');
+      detail.style.display = 'none';
+      detail.style.fontSize = '12.5px';
+      detail.style.whiteSpace = 'pre-wrap';
+      detail.style.lineHeight = '1.5';
+      detail.style.color = 'var(--text)';
+      detail.textContent = item.body;
+      wrap.appendChild(detail);
+
+      const btns = document.createElement('div');
+      btns.style.display = 'flex';
+      btns.style.gap = '8px';
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button'; toggleBtn.className = 'btn-ghost';
+      toggleBtn.style.minHeight = '36px'; toggleBtn.style.fontSize = '12.5px'; toggleBtn.textContent = '기록 보기';
+      toggleBtn.addEventListener('click', () => {
+        const open = detail.style.display === 'block';
+        detail.style.display = open ? 'none' : 'block';
+        toggleBtn.textContent = open ? '기록 보기' : '접기';
+      });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'btn-ghost btn-danger';
+      delBtn.style.minHeight = '36px'; delBtn.style.fontSize = '12.5px'; delBtn.textContent = '삭제';
+      let armed = false;
+      delBtn.addEventListener('click', () => {
+        if (!armed) {
+          armed = true;
+          delBtn.textContent = '한 번 더 눌러 삭제';
+          setTimeout(() => { armed = false; delBtn.textContent = '삭제'; }, 3000);
+          return;
+        }
+        delLS('arch_' + aid);
+        const nextIds = getArchiveIds().filter(x => x !== aid);
+        if (nextIds.length) setLS('archive_ids', nextIds.join(',')); else delLS('archive_ids');
+        renderArchive();
+      });
+      btns.appendChild(toggleBtn);
+      btns.appendChild(delBtn);
+      wrap.appendChild(btns);
+      list.appendChild(wrap);
+    });
+  }
+
+  function buildSnapshotText(onlyDone) {
+    const doneCount = STEPS.filter(s => getLS(chkKey(s.id)) === '1').length;
+    const price = getPrice();
+    const pages = Math.max(2, parseInt(inPages.value, 10) || 112);
+    const spine = document.getElementById('heroSpine').textContent;
+    const lines = [];
+    lines.push('[전자책 출판 도우미 — ' + (onlyDone ? '완료된 사항 저장본' : '진행 현황') + ']');
+    lines.push('완료: ' + doneCount + '/12 | 사양: ' + pages + '쪽 / 정가 ' + fmt(price) + '원 / 책등 ' + spine + 'mm');
+    lines.push('');
+    const target = onlyDone ? STEPS.filter(s => getLS(chkKey(s.id)) === '1') : STEPS;
+    target.forEach(s => {
+      const done = getLS(chkKey(s.id)) === '1';
+      const sum = getLS(resKey(s.id)) || (done ? '완료' : '미진행');
+      lines.push((done ? '[완료] ' : '[대기] ') + pad2(s.id) + '. ' + s.title + ' — ' + sum);
+    });
+    return { text: lines.join('\n'), doneCount: doneCount };
+  }
+
+  function saveSnapshotToArchive(customTitle, onlyDone) {
+    const snap = buildSnapshotText(onlyDone);
+    if (onlyDone && snap.doneCount === 0) return { ok: false, count: 0 };
+    const now = new Date();
+    const stamp = now.getFullYear() + '-' + pad2(now.getMonth()+1) + '-' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    const aid = String(Date.now());
+    const title = (customTitle || '').trim() || getLS('f2_title') || '출간 도서';
+    const label = onlyDone ? (snap.doneCount + '/12 완료분 저장') : (snap.doneCount + '/12 전체 저장');
+    const record = { title: title, savedAt: stamp, progress: label, body: snap.text };
+    setLS('arch_' + aid, JSON.stringify(record));
+    const ids = getArchiveIds();
+    ids.push(aid);
+    setLS('archive_ids', ids.join(','));
+    renderArchive();
+    return { ok: true, title: title, count: snap.doneCount };
+  }
+
+  document.getElementById('btnQuickSaveDone').addEventListener('click', () => {
+    const res = saveSnapshotToArchive(getLS('f2_title'), true);
+    const qt = document.getElementById('quickSaveToast');
+    if (!res.ok) {
+      qt.style.color = 'var(--amber)';
+      qt.textContent = '아직 완료된 단계가 없어요. 한 단계 이상 완료한 뒤 눌러 주세요.';
+    } else {
+      qt.style.color = 'var(--green)';
+      qt.textContent = '완료된 ' + res.count + '단계를 보관함에 따로 저장했어요! (' + res.title + ')';
+    }
+    qt.classList.add('show');
+    setTimeout(() => qt.classList.remove('show'), 3200);
+  });
+
+  document.getElementById('btnSaveArchive').addEventListener('click', () => {
+    const res = saveSnapshotToArchive(document.getElementById('inArchiveTitle').value, false);
+    const rt = document.getElementById('reportToast');
+    rt.textContent = '보관함에 저장했어요! (' + res.title + ' · ' + res.count + '/12)';
+    rt.classList.add('show');
+    setTimeout(() => rt.classList.remove('show'), 3000);
+  });
+
+  function updateProgress() {
+    let done = 0;
+    STEPS.forEach(s => { if (getLS(chkKey(s.id)) === '1') done++; });
+    document.getElementById('heroProgressText').textContent = done + ' / 12 완료';
+    document.getElementById('heroProgressFill').style.width = ((done / 12) * 100) + '%';
+    const qBtn = document.getElementById('btnQuickSaveDone');
+    if (qBtn) qBtn.textContent = '완료된 사항 보관함에 저장 (' + done + '/12)';
+  }
+
+  function renderGrid() {
+    stepGrid.innerHTML = '';
+    STEPS.forEach(s => {
+      const done = getLS(chkKey(s.id)) === '1';
+      const summary = getLS(resKey(s.id)) || (done ? '완료됨' : '눌러서 입력');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-btn' + (done ? ' done' : '');
+      btn.innerHTML =
+        '<div class="step-btn-top">' +
+          '<span class="step-num">STEP ' + pad2(s.id) + '</span>' +
+          '<span class="step-badge">' + (done ? '완료' : '열기') + '</span>' +
+        '</div>' +
+        '<div class="step-title">' + s.title + '</div>' +
+        '<div class="step-summary">' + escapeHtml(summary) + '</div>';
+      btn.addEventListener('click', () => openStep(s.id));
+      stepGrid.appendChild(btn);
+    });
+    updateProgress();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function showToast(msg) {
+    detailToast.textContent = msg;
+    detailToast.classList.add('show');
+    setTimeout(() => detailToast.classList.remove('show'), 2200);
+  }
+  function makeCheck(key, label) {
+    const el = document.createElement('div');
+    el.className = 'mini-chk';
+    el.setAttribute('role', 'checkbox');
+    el.setAttribute('tabindex', '0');
+    const checked = getLS(key) === '1';
+    el.setAttribute('aria-checked', checked ? 'true' : 'false');
+    el.innerHTML =
+      '<span class="mini-chk-box">' + (checked ? '<svg class="glyph" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>' : '') + '</span>' +
+      '<span>' + label + '</span>';
+    const toggle = () => {
+      const next = getLS(key) !== '1';
+      setLS(key, next ? '1' : '0');
+      el.setAttribute('aria-checked', next ? 'true' : 'false');
+      el.querySelector('.mini-chk-box').innerHTML = next ? '<svg class="glyph" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>' : '';
+    };
+    el.addEventListener('click', toggle);
+    el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+    return el;
+  }
+
+  function makeToggleChips(list, prefix, onChange) {
+    const row = document.createElement('div');
+    row.className = 'chip-group';
+    list.forEach((name, idx) => {
+      const k = prefix + '_' + idx;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (getLS(k) === '1' ? ' active' : '');
+      b.textContent = name;
+      b.addEventListener('click', () => {
+        const next = getLS(k) !== '1';
+        setLS(k, next ? '1' : '0');
+        b.classList.toggle('active', next);
+        if (onChange) onChange();
+      });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  function copyText(txt) {
+    showToast('아래 문구를 길게 눌러 복사하세요.');
+  }
+
+  const STEP_KEYS = {
+    1: ['f1_err0','f1_toc','f1_img','f1_memo'],
+    2: ['f2_title','f2_author','f2_pub','f2_date','f2_ai'],
+    3: ['f3_text'],
+    4: ['f4_num','f4_date'],
+    5: ['f5_isbn','f5_add'],
+    6: ['f6_stat','f6_date'],
+    7: ['f7_pub'],
+    8: ['f8_s_0','f8_s_1','f8_s_2','f8_s_3','f8_s_4','f8_s_5'],
+    9: ['f9_nodup'],
+    10: ['f10_tax','f10_day'],
+    11: ['f11_s_0','f11_s_1','f11_s_2','f11_s_3','f11_s_4','f11_w8'],
+    12: ['f12_url','f12_g','f12_b','f12_n']
+  };
+  let currentSummaryFn = () => '완료됨';
+
+  function syncDetailHeader(id) {
+    const done = getLS(chkKey(id)) === '1';
+    const saved = getLS(resKey(id));
+    const badge = document.getElementById('detailBadge');
+    badge.textContent = done ? '완료' : '진행 중';
+    badge.style.background = done ? 'var(--green-bg)' : 'var(--fill)';
+    badge.style.color = done ? 'var(--green)' : 'var(--quiet)';
+    document.getElementById('btnCompleteStep').textContent = done ? '결과 수정 · 재저장' : '이 단계 완료 저장';
+    const wrap = document.getElementById('savedResultWrap');
+    const box = document.getElementById('savedResultBox');
+    document.getElementById('confirmStepClear').classList.remove('open');
+    if (done || saved) {
+      wrap.style.display = 'flex';
+      box.textContent = '저장된 결과: ' + (saved || '완료됨') + '\n아래 내용을 고친 뒤 [결과 수정 · 재저장]을 누르면 바로 반영돼요.';
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function openStep(id) {
+    activeStepId = id;
+    const step = STEPS.find(s => s.id === id);
+    stepsOverview.style.display = 'none';
+    stepsReport.style.display = 'none';
+    stepDetail.style.display = 'flex';
+    syncDetailHeader(id);
+    document.getElementById('inCustomSummary').value = getLS(resKey(id));
+    document.getElementById('detailNum').textContent = 'STEP ' + pad2(id);
+    document.getElementById('detailTitle').textContent = step.title;
+    document.getElementById('detailTip').textContent = step.tip;
+    document.getElementById('btnPrevStep').disabled = (id === 1);
+    document.getElementById('btnNextStep').disabled = (id === 12);
+    detailToast.classList.remove('show');
+    detailBody.innerHTML = '';
+
+    if (id === 1) {
+      detailBody.appendChild(makeCheck('f1_err0', 'EPUBCheck 오류(ERROR) 0건 확인'));
+      detailBody.appendChild(makeCheck('f1_toc', '목차·내부 링크 정상 작동'));
+      detailBody.appendChild(makeCheck('f1_img', '이미지·표 깨짐 없음'));
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f1_memo">검증 메모</label><input type="text" id="f1_memo" placeholder="예: 1권 EPUB v2 통과">';
+      detailBody.appendChild(f);
+      const inp = f.querySelector('input');
+      inp.value = getLS('f1_memo');
+      inp.addEventListener('input', () => setLS('f1_memo', inp.value));
+      currentSummaryFn = () => {
+        const cnt = ['f1_err0','f1_toc','f1_img'].filter(k => getLS(k)==='1').length;
+        return inp.value.trim() || ('점검 ' + cnt + '/3 완료');
+      };
+    } else if (id === 2) {
+      const box = document.createElement('div');
+      box.className = 'grid-2';
+      box.innerHTML =
+        '<div class="field"><label for="f2_title">도서명</label><input type="text" id="f2_title" placeholder="예: 나의 첫 전자책"></div>' +
+        '<div class="field"><label for="f2_author">저자</label><input type="text" id="f2_author" placeholder="예: 홍길동"></div>' +
+        '<div class="field"><label for="f2_pub">출판사</label><input type="text" id="f2_pub" placeholder="예: 사운딕스"></div>' +
+        '<div class="field"><label for="f2_date">발행일</label><input type="date" id="f2_date"></div>';
+      detailBody.appendChild(box);
+      const aiSel = document.createElement('div');
+      aiSel.className = 'field';
+      aiSel.innerHTML = '<label for="f2_ai">생성형 AI 활용 표기</label><select id="f2_ai"><option value="none">미사용</option><option value="img">삽화·표지 일부에 생성형 AI 활용</option><option value="edit">삽화 및 교정·편집 보조에 AI 활용</option></select>';
+      detailBody.appendChild(aiSel);
+      const out = document.createElement('div');
+      out.className = 'result-box';
+      detailBody.appendChild(out);
+      const cpBtn = document.createElement('p');
+      cpBtn.className = 'note'; cpBtn.textContent = '위 박스를 길게 눌러 전체 선택 후 복사하세요.';
+      detailBody.appendChild(cpBtn);
+
+      const t = box.querySelector('#f2_title'), a = box.querySelector('#f2_author'),
+            p = box.querySelector('#f2_pub'), d = box.querySelector('#f2_date'), ai = aiSel.querySelector('#f2_ai');
+      t.value = getLS('f2_title'); a.value = getLS('f2_author'); p.value = getLS('f2_pub');
+      d.value = getLS('f2_date') || '2027-01-15';
+      if (getLS('f2_ai')) ai.value = getLS('f2_ai');
+
+      const update = () => {
+        const aiLine = ai.value === 'none' ? '' : (ai.value === 'img'
+          ? '\n※ 본 도서의 일부 삽화·표지는 생성형 AI 도구를 활용하여 제작·보정하였습니다.'
+          : '\n※ 본 도서는 삽화 제작 및 교정·편집 보조에 생성형 AI 도구를 활용하였습니다.');
+        const txt =
+          (t.value.trim() || '[도서명]') + '\n' +
+          '발행일  ' + (d.value || '[발행일]') + '\n' +
+          '지은이  ' + (a.value.trim() || '[저자]') + '\n' +
+          '펴낸곳  ' + (p.value.trim() || '[출판사]') + '\n' +
+          '무단 전재 및 복제를 금합니다.' + aiLine;
+        out.textContent = txt;
+        return txt;
+      };
+      [t,a,p,d,ai].forEach(el => el.addEventListener('input', () => { setLS(el.id, el.value); update(); }));
+      ai.addEventListener('change', () => { setLS(ai.id, ai.value); update(); });
+      update();
+      currentSummaryFn = () => (t.value.trim() || '판권지') + ' 생성 완료';
+    } else if (id === 3) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f3_text">검사할 책 소개 / 홍보 문구</label><textarea id="f3_text" placeholder="여기에 소개글을 붙여 넣으면 과장 표현을 바로 찾아줍니다."></textarea>';
+      detailBody.appendChild(f);
+      const res = document.createElement('div');
+      res.className = 'result-box ok';
+      detailBody.appendChild(res);
+      const ta = f.querySelector('textarea');
+      ta.value = getLS('f3_text');
+      const scan = () => {
+        const text = ta.value.trim();
+        if (!text) { res.className = 'result-box'; res.textContent = '문구를 입력하면 자동으로 점검합니다.'; return []; }
+        const found = BANNED.filter(w => text.includes(w));
+        if (found.length === 0) {
+          res.className = 'result-box ok';
+          res.textContent = '이상 없음 — 주의할 과장 표현이 발견되지 않았어요.';
+        } else {
+          res.className = 'result-box bad';
+          res.textContent = '주의 표현 발견 (' + found.length + '건): ' + found.join(', ') + '\n→ 입증 가능한 사실 표현으로 다듬는 것을 권장합니다.';
+        }
+        return found;
+      };
+      ta.addEventListener('input', () => { setLS('f3_text', ta.value); scan(); });
+      scan();
+      currentSummaryFn = () => {
+        const fnd = scan();
+        return fnd.length === 0 ? '과장 표현 0건' : ('주의 ' + fnd.length + '건 확인');
+      };
+    } else if (id === 4) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '발행자번호·발급일은 이 기기의 브라우저에만 저장됩니다. 발급 절차는 국립중앙도서관 공식 사이트에서 직접 로그인해 진행하고, 비밀번호·인증번호는 이 화면에 입력하지 마세요.';
+      detailBody.appendChild(sec);
+      const f = document.createElement('div');
+      f.className = 'grid-2';
+      f.innerHTML =
+        '<div class="field"><label for="f4_num">발행자번호</label><input type="text" id="f4_num" placeholder="예: 979-11-000000"></div>' +
+        '<div class="field"><label for="f4_date">발급일</label><input type="date" id="f4_date"></div>';
+      detailBody.appendChild(f);
+      const n = f.querySelector('#f4_num'), d = f.querySelector('#f4_date');
+      n.value = getLS('f4_num'); d.value = getLS('f4_date');
+      n.addEventListener('input', () => setLS('f4_num', n.value));
+      d.addEventListener('input', () => setLS('f4_date', d.value));
+      currentSummaryFn = () => n.value.trim() ? ('발행자 ' + n.value.trim()) : '발급 완료';
+    } else if (id === 5) {
+      const f = document.createElement('div');
+      f.className = 'grid-2';
+      f.innerHTML =
+        '<div class="field"><label for="f5_isbn">전자책 ISBN (13자리)</label><input type="text" id="f5_isbn" placeholder="예: 979-11-000000-0-0"></div>' +
+        '<div class="field"><label for="f5_add">부가기호 (5자리)</label><input type="text" id="f5_add" placeholder="예: 15670"></div>';
+      detailBody.appendChild(f);
+      const res = document.createElement('div'); res.className = 'result-box'; detailBody.appendChild(res);
+      const i = f.querySelector('#f5_isbn'), a = f.querySelector('#f5_add');
+      i.value = getLS('f5_isbn'); a.value = getLS('f5_add');
+      const upd = () => {
+        const clean = i.value.replace(/[^0-9]/g, '');
+        res.textContent = clean
+          ? ('표기 결과: ' + clean + (a.value.trim() ? ' (' + a.value.trim() + ')' : '') + '\n※ 종이책 출간 시에는 별도 ISBN을 새로 발급받아야 해요.')
+          : '숫자를 입력하면 서점 등록용 표기로 정리해 줍니다.';
+      };
+      i.addEventListener('input', () => { setLS('f5_isbn', i.value); upd(); });
+      a.addEventListener('input', () => { setLS('f5_add', a.value); upd(); });
+      upd();
+      currentSummaryFn = () => i.value.trim() ? (i.value.trim() + (a.value.trim() ? ' ('+a.value.trim()+')' : '')) : 'ISBN 정리됨';
+    } else if (id === 6) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '납본 신청은 국립중앙도서관 공식 사이트에서 직접 로그인해 진행하고, 신청 상태와 신청일만 이 기기의 브라우저에 기록합니다.';
+      detailBody.appendChild(sec);
+      const f = document.createElement('div');
+      f.className = 'grid-2';
+      f.innerHTML =
+        '<div class="field"><label for="f6_stat">진행 상태</label><select id="f6_stat"><option value="신청 전">신청 전</option><option value="접수대기">접수대기</option><option value="처리중">처리중</option><option value="완료">완료</option></select></div>' +
+        '<div class="field"><label for="f6_date">신청일</label><input type="date" id="f6_date"></div>';
+      detailBody.appendChild(f);
+      const s = f.querySelector('#f6_stat'), d = f.querySelector('#f6_date');
+      if (getLS('f6_stat')) s.value = getLS('f6_stat');
+      d.value = getLS('f6_date');
+      s.addEventListener('change', () => setLS('f6_stat', s.value));
+      d.addEventListener('input', () => setLS('f6_date', d.value));
+      currentSummaryFn = () => s.value + (d.value ? (' · ' + d.value) : '');
+    } else if (id === 7) {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f7_pub">종이책 실제 발행일</label><input type="date" id="f7_pub">';
+      detailBody.appendChild(f);
+      const res = document.createElement('div'); res.className = 'result-box warn'; detailBody.appendChild(res);
+      const p = f.querySelector('#f7_pub');
+      p.value = getLS('f7_pub') || '2027-01-15';
+      const calcDue = () => {
+        if (!p.value) { res.textContent = '발행일을 선택하세요.'; return ''; }
+        const dt = new Date(p.value + 'T00:00:00');
+        dt.setDate(dt.getDate() + 30);
+        const due = dt.getFullYear() + '-' + pad2(dt.getMonth()+1) + '-' + pad2(dt.getDate());
+        const cost = getPrice() * 2;
+        res.textContent = '납본 마감 기한: ' + due + ' (발행 후 30일 이내)\n예상 직접 구매비(2부): ' + fmt(cost) + '원\n제출처: 국립중앙도서관 국가자료납본센터';
+        return due;
+      };
+      p.addEventListener('input', () => { setLS('f7_pub', p.value); calcDue(); });
+      calcDue();
+      currentSummaryFn = () => '마감 ' + calcDue();
+    } else if (id === 8) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '입점을 마친 서점을 아래에서 눌러 기록하세요. 서점 파트너센터 로그인은 각 서점 공식 사이트에서 직접 진행하고, 아이디·비밀번호는 이 화면에 입력하지 마세요.';
+      detailBody.appendChild(sec);
+      const info = document.createElement('div'); info.className = 'result-box'; detailBody.appendChild(info);
+      const upd = () => {
+        const picked = KR_STORES.filter((_, idx) => getLS('f8_s_' + idx) === '1');
+        info.textContent = picked.length ? ('선택 서점 (' + picked.length + '곳): ' + picked.join(', ')) : '입점을 마친 서점 버튼을 눌러 선택하세요.';
+        return picked;
+      };
+      detailBody.appendChild(makeToggleChips(KR_STORES, 'f8_s', upd));
+      upd();
+      currentSummaryFn = () => {
+        const p = upd();
+        return p.length ? (p.length + '곳 등록 (' + p.slice(0,2).join('·') + ')') : '서점 미선택';
+      };
+    } else if (id === 9) {
+      const price = getPrice();
+      const res = document.createElement('div');
+      res.className = 'result-box ok';
+      res.textContent =
+        '현재 정가: ' + fmt(price) + '원\n' +
+        '최대 10% 쿠폰 적용가: ' + fmt(price * 0.9) + '원\n' +
+        '추가 적립 상한(5%): ' + fmt(price * 0.05) + '원';
+      detailBody.appendChild(res);
+      detailBody.appendChild(makeCheck('f9_nodup', '서점 자체 쿠폰과 중복 할인 없음을 확인했어요'));
+      currentSummaryFn = () => '쿠폰가 ' + fmt(price * 0.9) + '원 확인';
+    } else if (id === 10) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '세금 구분·정산일만 이 기기의 브라우저에 메모합니다. 계좌 등록은 각 서점·플랫폼 공식 사이트에서 직접 진행하세요. 비밀번호·계좌번호는 이 웹앱에 저장되지 않습니다.';
+      detailBody.appendChild(sec);
+      const f = document.createElement('div');
+      f.className = 'grid-2';
+      f.innerHTML =
+        '<div class="field"><label for="f10_tax">세금 구분</label><select id="f10_tax"><option value="면세(도서)">면세 (도서)</option><option value="과세">과세</option></select></div>' +
+        '<div class="field"><label for="f10_day">주요 정산일 메모</label><input type="text" id="f10_day" placeholder="예: 익월 25일"></div>';
+      detailBody.appendChild(f);
+      const t = f.querySelector('#f10_tax'), d = f.querySelector('#f10_day');
+      if (getLS('f10_tax')) t.value = getLS('f10_tax');
+      d.value = getLS('f10_day');
+      t.addEventListener('change', () => setLS('f10_tax', t.value));
+      d.addEventListener('input', () => setLS('f10_day', d.value));
+      currentSummaryFn = () => t.value + (d.value.trim() ? ' · ' + d.value.trim() : '');
+    } else if (id === 11) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '해외 플랫폼 로그인과 W-8BEN 제출은 Amazon KDP 등 각 공식 사이트에서 직접 진행하세요. 진행한 플랫폼과 W-8BEN 완료 여부만 이 기기의 브라우저에 기록합니다.';
+      detailBody.appendChild(sec);
+      const info = document.createElement('div'); info.className = 'result-box'; detailBody.appendChild(info);
+      const upd = () => {
+        const picked = GL_STORES.filter((_, idx) => getLS('f11_s_' + idx) === '1');
+        info.textContent = picked.length ? ('진행 해외처 (' + picked.length + '곳): ' + picked.join(', ')) : '해외 판매처를 눌러 선택하세요.';
+        return picked;
+      };
+      detailBody.appendChild(makeToggleChips(GL_STORES, 'f11_s', upd));
+      detailBody.appendChild(makeCheck('f11_w8', 'W-8BEN 세금 정보 등록 완료 (미국 원천징수 감면)'));
+      upd();
+      currentSummaryFn = () => {
+        const p = upd();
+        const w8 = getLS('f11_w8') === '1' ? ' · W-8BEN 완료' : '';
+        return (p.length ? (p.length + '곳') : '미선택') + w8;
+      };
+    } else if (id === 12) {
+      const sec = document.createElement('div'); sec.className = 'result-box ok';
+      sec.textContent = '검색엔진 등록은 Google Search Console·Bing Webmaster Tools·네이버 서치어드바이저 공식 사이트에서 직접 진행하고, 등록 여부만 이 기기의 브라우저에 기록합니다.';
+      detailBody.appendChild(sec);
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = '<label for="f12_url">공식 도서 소개 페이지 주소</label><input type="text" id="f12_url" placeholder="https://...">';
+      detailBody.appendChild(f);
+      const u = f.querySelector('#f12_url');
+      u.value = getLS('f12_url');
+      u.addEventListener('input', () => setLS('f12_url', u.value));
+      detailBody.appendChild(makeCheck('f12_g', 'Google Search Console 등록'));
+      detailBody.appendChild(makeCheck('f12_b', 'Bing Webmaster Tools 등록'));
+      detailBody.appendChild(makeCheck('f12_n', '네이버 서치어드바이저 등록'));
+      currentSummaryFn = () => {
+        const cnt = ['f12_g','f12_b','f12_n'].filter(k => getLS(k)==='1').length;
+        return '검색 등록 ' + cnt + '/3';
+      };
+    }
+  }
+
+  document.getElementById('btnBackList').addEventListener('click', () => {
+    stepDetail.style.display = 'none';
+    stepsReport.style.display = 'none';
+    stepsOverview.style.display = 'flex';
+    renderGrid();
+  });
+  document.getElementById('btnPrevStep').addEventListener('click', () => {
+    if (activeStepId > 1) openStep(activeStepId - 1);
+  });
+  document.getElementById('btnNextStep').addEventListener('click', () => {
+    if (activeStepId < 12) openStep(activeStepId + 1);
+  });
+  document.getElementById('btnCompleteStep').addEventListener('click', () => {
+    if (!activeStepId) return;
+    const custom = document.getElementById('inCustomSummary').value.trim();
+    const autoSum = currentSummaryFn();
+    const prevSum = getLS(resKey(activeStepId));
+    // If user didn't modify custom box (or left empty), refresh from auto summary
+    const summary = (custom && custom !== prevSum) ? custom : (autoSum || custom || '완료됨');
+    setLS(chkKey(activeStepId), '1');
+    setLS(resKey(activeStepId), summary);
+    document.getElementById('inCustomSummary').value = summary;
+    syncDetailHeader(activeStepId);
+    updateProgress();
+    const doneNow = STEPS.filter(s => getLS(chkKey(s.id)) === '1').length;
+    if (doneNow === 12) {
+      showToast('12단계 모두 완료! 상단 [진행 현황]에서 완료 기록으로 저장해 두세요.');
+    } else {
+      showToast('저장됐어요! (' + summary + ')');
+    }
+  });
+
+  document.getElementById('btnReopenStep').addEventListener('click', () => {
+    if (!activeStepId) return;
+    setLS(chkKey(activeStepId), '0');
+    syncDetailHeader(activeStepId);
+    updateProgress();
+    showToast('완료 상태를 해제했어요. 수정 후 다시 저장하세요.');
+  });
+  document.getElementById('btnClearStepAsk').addEventListener('click', () => {
+    document.getElementById('confirmStepClear').classList.add('open');
+  });
+  document.getElementById('btnClearStepCancel').addEventListener('click', () => {
+    document.getElementById('confirmStepClear').classList.remove('open');
+  });
+  document.getElementById('btnClearStepConfirm').addEventListener('click', () => {
+    if (!activeStepId) return;
+    delLS(chkKey(activeStepId));
+    delLS(resKey(activeStepId));
+    (STEP_KEYS[activeStepId] || []).forEach(k => delLS(k));
+    openStep(activeStepId);
+    updateProgress();
+    showToast('이 단계를 비웠어요. 새로 입력할 수 있습니다.');
+  });
+
+  // Reset
+  const confirmBar = document.getElementById('confirmReset');
+  document.getElementById('btnResetAsk').addEventListener('click', () => confirmBar.classList.add('open'));
+  document.getElementById('btnResetCancel').addEventListener('click', () => confirmBar.classList.remove('open'));
+  document.getElementById('btnResetConfirm').addEventListener('click', () => {
+    STEPS.forEach(s => {
+      delLS(chkKey(s.id)); delLS(resKey(s.id));
+      (STEP_KEYS[s.id] || []).forEach(k => delLS(k));
+    });
+    confirmBar.classList.remove('open');
+    renderGrid();
+  });
+
+  compute();
+  renderGrid();
+  renderArchive();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

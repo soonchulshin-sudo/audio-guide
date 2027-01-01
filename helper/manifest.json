@@ -1,0 +1,26 @@
+{
+  "name": "전자책 출판 도우미",
+  "short_name": "출판도우미",
+  "description": "전자책 출판 12단계 진행과 책등·정산 계산을 돕는 무료 웹앱. 모든 입력값은 내 기기의 브라우저에만 저장됩니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#2563EB",
+  "background_color": "#F2F7FD",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
