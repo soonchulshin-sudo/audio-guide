@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이용약관 · 전자책 출판 도우미</title>
+<meta name="description" content="전자책 출판 도우미(사운딕스 SOUNDIX) 이용약관 v1.0. 참고용 출판 가이드·계산기, 무료 기본 기능, 비제휴 및 면책, 지식재산권, 금지행위, 향후 유료 디지털 상품·대행 전환 시 환불·과세·정기결제 원칙, 준거법 안내.">
+<meta name="theme-color" content="#2563EB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root {
+  --ground: #F2F7FD;
+  --card: #FFFFFF;
+  --fill: #EEF4FC;
+  --text: #162238;
+  --quiet: #52637D;
+  --faint: #8496B0;
+  --key: #2563EB;
+  --on-key: #FFFFFF;
+  --green: #047857;
+  --green-bg: #E7F9F1;
+  --amber: #B45309;
+  --amber-bg: #FEF5E3;
+  --line: #E2EBF6;
+  --radius-card: 20px;
+  --radius-part: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0F172A;
+    --card: #172236;
+    --fill: rgb(96 165 250 / .12);
+    --line: rgb(255 255 255 / .08);
+    --text: #F1F5F9;
+    --quiet: #B0C0D6;
+    --faint: #7E92AE;
+    --key: #3B82F6;
+    --on-key: #FFFFFF;
+    --green: #34D399;
+    --green-bg: rgb(52 211 153 / .16);
+    --amber: #FBBF24;
+    --amber-bg: rgb(251 191 36 / .16);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.65;
+  padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.hero {
+  background: linear-gradient(135deg, #1E40AF 0%, #2563EB 55%, #3B82F6 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 22px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hero .kicker { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .78); letter-spacing: .02em; }
+.hero h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+.hero p { margin: 0; font-size: 13px; color: rgb(255 255 255 / .84); }
+.hero .dates { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; font-size: 12px; color: rgb(255 255 255 / .92); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 460px) { .summary { grid-template-columns: minmax(0, 1fr); } }
+.summary-item { background: var(--fill); border-radius: var(--radius-part); padding: 12px 14px; }
+.summary-item .lbl { font-size: 12px; color: var(--quiet); }
+.summary-item .val { margin-top: 2px; font-size: 15px; font-weight: 700; }
+.summary-item .val.ok { color: var(--green); }
+.chip-ok {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.toc { display: flex; flex-direction: column; gap: 4px; }
+.toc a {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.toc a span { color: var(--quiet); font-size: 12px; font-weight: 700; min-width: 34px; }
+section.policy { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 20px; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
+section.policy h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+section.policy h3 { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--text); }
+section.policy p, section.policy li { font-size: 14px; color: var(--text); margin: 0; }
+section.policy ol, section.policy ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+section.policy ol > li > ul { margin-top: 6px; padding-left: 18px; list-style: disc; }
+section.policy a { color: var(--key); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.callout { background: var(--fill); border-radius: var(--radius-part); padding: 14px; font-size: 13.5px; line-height: 1.65; }
+.callout strong { color: var(--text); }
+.callout.warn { background: var(--amber-bg); color: var(--amber); }
+.callout.warn strong { color: var(--amber); }
+.note { font-size: 12.5px; color: var(--quiet); line-height: 1.6; margin: 0; }
+.contact-box { background: var(--fill); border-radius: var(--radius-part); padding: 14px; font-size: 14px; line-height: 1.7; }
+.contact-box a { color: var(--key); font-weight: 600; }
+.en { font-size: 13px; color: var(--quiet); line-height: 1.65; }
+.en strong { color: var(--text); }
+.en ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.foot { text-align: center; font-size: 12.5px; color: var(--faint); padding-top: 4px; line-height: 1.9; }
+.foot a { color: var(--quiet); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 6px 8px; }
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-part);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="kicker">사운딕스(SOUNDIX) · 웹앱 이용약관</span>
+    <h1>「전자책 출판 도우미」 이용약관</h1>
+    <p>이 약관은 사운딕스(SOUNDIX)가 제공하는 웹앱(PWA) 「전자책 출판 도우미」의 이용 조건을 정합니다.</p>
+    <div class="dates">
+      <span>버전: v1.0</span>
+      <span>시행일: 2027년 1월 1일</span>
+      <span>최종 개정일: 2027년 1월 1일</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>한눈에 보는 핵심 요약</h2>
+    <div class="summary">
+      <div class="summary-item">
+        <div class="lbl">서비스 성격</div>
+        <div class="val">참고용 출판 가이드 · 계산기</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">기본 기능 이용료</div>
+        <div class="val ok">무료 (0원)</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">각 기관 · 서점과의 관계</div>
+        <div class="val">공식 제휴 아님</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">법률 · 세무 자문</div>
+        <div class="val">아님</div>
+      </div>
+    </div>
+    <span class="chip-ok">계산 결과와 안내 문구는 참고용이며, 실제 기준은 각 공식 사이트에서 확인하세요.</span>
+  </div>
+
+  <div class="card">
+    <h2>목차</h2>
+    <nav class="toc" aria-label="약관 목차">
+      <a href="#a1"><span>제1조</span>목적</a>
+      <a href="#a2"><span>제2조</span>용어의 정의</a>
+      <a href="#a3"><span>제3조</span>서비스의 성격과 내용</a>
+      <a href="#a4"><span>제4조</span>비제휴 및 면책</a>
+      <a href="#a5"><span>제5조</span>이용약관의 동의와 변경</a>
+      <a href="#a6"><span>제6조</span>향후 유료 디지털 상품 · 대행 서비스 전환 시 원칙</a>
+      <a href="#a7"><span>제7조</span>지식재산권</a>
+      <a href="#a8"><span>제8조</span>이용자의 의무와 금지행위</a>
+      <a href="#a9"><span>제9조</span>개인정보 보호</a>
+      <a href="#a10"><span>제10조</span>서비스의 변경 · 중단</a>
+      <a href="#a11"><span>제11조</span>책임의 범위</a>
+      <a href="#a12"><span>제12조</span>준거법 및 분쟁 해결</a>
+      <a href="#a13"><span>제13조</span>문의처</a>
+      <a href="#aen"><span>EN</span>English Summary</a>
+    </nav>
+  </div>
+
+  <section class="policy" id="a1">
+    <h2>제1조 (목적)</h2>
+    <p>본 이용약관(이하 "약관")은 사운딕스(SOUNDIX)(이하 "제공자")가 제공하는 웹앱(PWA) 「전자책 출판 도우미」(이하 "서비스")의 이용과 관련하여 제공자와 이용자 사이의 권리, 의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
+  </section>
+
+  <section class="policy" id="a2">
+    <h2>제2조 (용어의 정의)</h2>
+    <ol>
+      <li><strong>"서비스"</strong>란 제공자가 인터넷 주소(<a href="https://soonchulshin-sudo.github.io/audio-guide/helper/">soonchulshin-sudo.github.io/audio-guide/helper/</a>)에서 제공하는 「전자책 출판 도우미」 웹앱 및 그 부속 페이지(이용약관·개인정보처리방침 등)를 말합니다.</li>
+      <li><strong>"이용자"</strong>란 본 약관에 동의하고 서비스를 이용하는 분을 말합니다.</li>
+      <li><strong>"입력 내용"</strong>이란 이용자가 서비스 화면에 입력하거나 붙여넣은 도서 정보, 원고 일부, 소개 문구, 계산기 입력값, 완료 기록과 메모 등을 말합니다.</li>
+      <li><strong>"유료 서비스"</strong>란 제공자가 향후 별도의 결제를 조건으로 제공할 수 있는 디지털 상품(키트·템플릿 등) 또는 대행 서비스를 말합니다. 현재는 제공하고 있지 않습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a3">
+    <h2>제3조 (서비스의 성격과 내용)</h2>
+    <ol>
+      <li>서비스는 전자책 출판 준비 과정에서 <strong>해야 할 순서를 잊지 않도록 안내하고, 자주 쓰는 문구 생성과 계산, 기록을 돕는 참고용 출판 가이드·계산기</strong>입니다. 원고를 대신 작성하거나 출간·등록·납본·로그인을 대행하지 않습니다.</li>
+      <li>서비스의 기본 기능은 <strong>무료</strong>로 제공됩니다. 주요 기능은 다음과 같습니다.
+        <ul>
+          <li>한국 모드 12단계(EPUBCheck 검증, 판권지·AI 고지 문구 생성, 과장 표현 자동 스캔, 발행자번호, 전자책 ISBN·부가기호, 온라인 납본, 종이책 2부 납본 기한, 국내 서점 입점, 도서정가제 10% 쿠폰, 정산 메모, 해외 플랫폼·W-8BEN, 공식 페이지·검색 등록)</li>
+          <li>미국·글로벌 모드 12단계(KDP 기준 판권지·ISBN·납본·로열티 안내 등)</li>
+          <li>책등 두께·표지 펼침 규격·납본 2부 구매비·손익분기 계산과 서점별 정산 비교</li>
+          <li>완료 기록 보관함, 진행 현황 요약, 텍스트 파일 내보내기</li>
+        </ul>
+      </li>
+      <li>서비스는 회원가입과 로그인이 없으며, <strong>이용자의 입력 내용을 제공자의 서버로 전송하거나 수집하지 않습니다.</strong> 입력 내용은 이용자 기기의 웹브라우저 저장소(localStorage)에만 저장됩니다.</li>
+      <li>서비스는 오프라인에서도 열 수 있도록 화면 파일을 기기에 캐시(Service Worker)합니다. 이 캐시에는 이용자의 입력 내용이 포함되지 않습니다.</li>
+      <li>서비스 화면에 표시되는 규정, 수수료, 정산율, 가격 구간, 마감 기한 등은 작성 시점의 공개 자료를 바탕으로 한 안내이며, 각 기관·서점·플랫폼의 사정으로 예고 없이 바뀔 수 있습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a4">
+    <h2>제4조 (비제휴 및 면책)</h2>
+    <ol>
+      <li>서비스는 <strong>국립중앙도서관, 교보문고, 예스24, 유페이퍼, 북큐브, 알라딘, 밀리의서재, Amazon KDP, Bowker, Kobo, Apple Books, Google Play Books, Pubu, U.S. Copyright Office 등 각 기관·서점·플랫폼과 공식 제휴, 후원, 보증 또는 대리 관계가 없습니다.</strong> 해당 명칭과 상표는 각 소유자의 자산이며, 서비스는 관련 절차를 안내하기 위해 이름을 언급할 뿐입니다.</li>
+      <li>서비스가 제공하는 내용은 <strong>법률, 세무, 회계 또는 투자 자문이 아닙니다.</strong> 개별 사안에 대한 판단이 필요하면 변호사, 세무사 등 해당 분야의 전문가에게 확인하시기 바랍니다.</li>
+      <li>출판·납본·ISBN·도서정가제·정산·세금(W-8BEN 등)·각 서점의 입점 조건 등 <strong>실제 규정과 수수료, 가격, 마감 기한은 각 기관·서점·플랫폼의 공식 사이트와 계약 조건에서 최종 확인</strong>하시기 바랍니다.</li>
+      <li>책등 두께, 표지 규격, 납본 2부 구매비, 손익분기, 정산 비교 등 서비스가 보여 주는 숫자는 <strong>빠르게 가늠하기 위한 참고용 근사치</strong>입니다. 인쇄소·서점의 실제 기준(용지 평량, 판형, 계약 조건, 판매 설정)과 다를 수 있으며, 제공자는 그 정확성이나 이용 결과를 보장하지 않습니다.</li>
+      <li>서비스에서 생성되는 판권지·고지 문구·과장 표현 스캔 결과는 작성을 돕는 초안입니다. 최종 게시 내용의 사실관계와 적법성은 이용자가 직접 확인하고 책임집니다.</li>
+      <li>서비스에는 외부 공식 사이트로 이동하는 바로가기 링크가 있습니다. 외부 사이트의 내용, 약관, 개인정보처리방침 및 이용 결과에는 해당 사업자의 약관이 적용됩니다.</li>
+      <li>제공자는 천재지변, 통신 장애, 호스팅 사업자의 장애 등 제공자의 합리적인 통제를 벗어난 사유로 서비스를 제공하지 못한 경우 책임을 지지 않습니다.</li>
+    </ol>
+    <div class="callout warn"><strong>꼭 기억해 주세요</strong> · 서비스는 정부 기관·서점·플랫폼의 공식 서비스가 아니며, 등록·납본·정산을 대신 처리하지 않습니다.</div>
+  </section>
+
+  <section class="policy" id="a5">
+    <h2>제5조 (이용약관의 동의와 변경)</h2>
+    <ol>
+      <li>이용자는 서비스를 처음 이용할 때 <strong>[필수] 이용약관 동의</strong>와 <strong>[필수] 개인정보처리방침 동의</strong>를 각각 확인하고 체크해야 서비스를 시작할 수 있습니다. 선택 항목은 동의하지 않아도 서비스의 기본 기능을 이용할 수 있으며, 선택 항목에 동의하지 않았다는 이유로 불이익을 주지 않습니다.</li>
+      <li>동의 내역(약관 버전, 동의 일시, 선택 항목 동의 여부)은 이용자 기기의 웹브라우저 저장소에만 저장되며, 서비스 하단의 <strong>[약관 동의 내역]</strong>에서 언제든지 확인하거나 초기화할 수 있습니다.</li>
+      <li>제공자는 약관을 변경할 때 변경 내용과 시행일을 이 페이지에 게시합니다. 이용자에게 불리한 중요한 변경은 시행 전에 서비스 화면 또는 이 페이지에서 안내합니다.</li>
+      <li>변경된 약관의 시행일 이후에 서비스를 계속 이용하는 경우, 이용자는 변경된 약관에 동의한 것으로 봅니다. 다만 제공자는 필요한 경우 동의 내역을 다시 확인받을 수 있습니다.</li>
+      <li>약관 변경에 동의하지 않는 이용자는 서비스 이용을 중단하고, 기기에 저장된 내용을 초기화하여 삭제할 수 있습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a6">
+    <h2>제6조 (향후 유료 디지털 상품 · 대행 서비스 전환 시 원칙)</h2>
+    <p>서비스는 현재 모든 기본 기능을 무료로 제공하며, 결제 기능이 없습니다. 제공자가 향후 <strong>유료 디지털 상품(키트·템플릿 등)이나 대행 서비스</strong>를 제공하게 되는 경우에는 <strong>결제 전에 별도의 사전 동의</strong>를 받고, 가격·내용·환불 기준을 분명히 안내하며, 아래 원칙을 따릅니다.</p>
+    <ol>
+      <li><strong>과세 구분의 명시</strong> · ISBN이 부여된 도서 형태의 디지털 상품은 부가가치세 면세 대상(도서)으로 안내하고, 앱·키트·템플릿·대행 등 용역은 부가가치세 과세 대상으로 하여 <strong>표시 가격에 부가세가 포함되어 있는지(또는 별도인지)를 결제 전에 명확히 표시</strong>합니다. 세법이 바뀌면 그 기준을 따릅니다.</li>
+      <li><strong>다운로드·열람 개시 전 전액 환불</strong> · 디지털 상품은 <strong>다운로드 또는 열람을 시작하기 전까지</strong> 청약철회 또는 계약 취소를 요청하면 <strong>결제 금액 전액을 환불</strong>합니다. 다만 이미 다운로드·열람을 개시한 경우에는 청약철회가 제한될 수 있음을 결제 전에 고지하고, 이용자의 별도 동의를 받습니다.</li>
+      <li><strong>개시 후에도 전액 환불하는 경우</strong> · 다운로드한 파일에 결함이 있어 정상적으로 열리지 않거나 내용이 안내와 다른 경우, 또는 <strong>중복 결제·착오 결제</strong>가 발생한 경우에는 개시 여부와 관계없이 <strong>결제 금액 전액을 환불</strong>합니다.</li>
+      <li><strong>정기결제의 쉬운 온라인 해지</strong> · 정기결제(구독)를 제공하는 경우 결제 전에 요금, 결제 주기, 제공 내용, 해지 방법을 고지하고, <strong>별도 전화나 방문 없이 서비스 화면에서 온라인으로 해지</strong>할 수 있게 합니다. 해지 요청이 접수되면 지체 없이 처리하고 그 결과를 알리며, 해지한 다음 결제 주기부터는 결제하지 않습니다.</li>
+      <li><strong>대행 서비스의 범위 확정</strong> · 대행 서비스를 제공하는 경우 업무 범위, 처리 기간, 비용, 취소·환불 기준을 별도의 안내 또는 계약 문서로 확정해 결제 전에 제시합니다. 각 기관·서점 계정의 로그인과 본인 인증은 원칙적으로 이용자가 직접 진행하며, 제공자는 이용자로부터 정당하게 위임받은 범위 안에서만 업무를 처리합니다.</li>
+      <li><strong>전자적 표시와 증빙</strong> · 결제 사실과 거래 조건을 이메일 등으로 확인할 수 있게 안내하고, 관련 법령에 따른 청약철회·환불 절차를 따릅니다.</li>
+    </ol>
+    <p class="note">위 항목은 제공자가 유료 서비스를 도입할 때 적용할 기준이며, 유료 서비스를 제공하지 않는 현재에는 이용자에게 어떠한 결제 의무도 발생하지 않습니다.</p>
+  </section>
+
+  <section class="policy" id="a7">
+    <h2>제7조 (지식재산권)</h2>
+    <ol>
+      <li>서비스와 그 부속 페이지에 포함된 화면 디자인, 문구, 소스 코드, 계산 로직, 아이콘, 로고, 문서 등에 대한 저작권과 지식재산권은 <strong>제공자 또는 정당한 권리자</strong>에게 귀속됩니다.</li>
+      <li>이용자는 제공자의 사전 서면 동의 없이 서비스의 전부 또는 일부를 복제, 변형, 수정, 배포, 출판, 대여, 역설계(reverse engineering), 디컴파일하거나, 다른 서비스·상품에 재사용하거나 상업적으로 재판매할 수 없습니다.</li>
+      <li>다만 <strong>이용자가 서비스 화면에 직접 입력한 도서 정보, 원고·소개 문구, 판권지 초안 등 입력 내용과 그로부터 생성된 결과물의 권리는 이용자에게 그대로 남습니다.</strong> 제공자는 입력 내용을 수집·보관·열람하지 않으므로 이를 이용하지 않습니다.</li>
+      <li>서비스에서 안내하는 각 기관·서점·플랫폼의 명칭과 상표는 각 소유자의 지식재산권이며, 제공자는 이를 단순히 안내 목적으로만 사용합니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a8">
+    <h2>제8조 (이용자의 의무와 금지행위)</h2>
+    <ol>
+      <li>이용자는 관계 법령, 본 약관, 서비스 화면의 안내 문구를 준수하며 서비스를 이용해야 합니다.</li>
+      <li>이용자는 다음 각 호의 행위를 해서는 안 됩니다.
+        <ul>
+          <li>서비스의 정상적인 운영을 방해하거나 서버·네트워크에 과도한 부하를 주는 행위</li>
+          <li>자동화된 수단으로 서비스에 비정상적으로 접근하거나 화면·내용을 대량 수집하는 행위</li>
+          <li>서비스 또는 제공자의 명칭·상호를 도용하거나, 제공자가 공식 제휴·보증·대행한다는 오해를 일으키는 행위</li>
+          <li>타인의 저작권·상표권·개인정보 등 권리를 침해할 목적으로 서비스를 이용하는 행위</li>
+          <li>서비스의 소스 코드나 보호 조치를 우회·변조·역설계하는 행위</li>
+          <li>그 밖에 관련 법령에 위반되거나 공서양속을 해치는 행위</li>
+        </ul>
+      </li>
+      <li>이용자가 서비스에 입력하는 내용(원고, 소개 문구, 도서 정보 등)이 제3자의 권리를 침해하거나 법령을 위반하지 않도록 할 책임은 이용자에게 있습니다. 서비스는 입력 내용을 외부로 전송하지 않으므로, 게시·제출 전 내용의 적법성 확인은 이용자가 직접 해야 합니다.</li>
+      <li>서비스 화면에 비밀번호, 계좌번호, 인증번호, 주민등록번호 등 민감한 정보를 입력하지 않기를 권합니다. 서비스는 각 공식 사이트의 로그인을 대신하지 않습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a9">
+    <h2>제9조 (개인정보 보호)</h2>
+    <p>제공자는 이용자의 개인정보를 서버로 수집하거나 전송하지 않으며, 입력 내용은 이용자 기기의 웹브라우저 저장소에만 저장됩니다. 자세한 내용은 별도의 <a href="privacy.html">개인정보처리방침</a>에서 정하며, 개인정보처리방침은 본 약관의 일부를 이룹니다.</p>
+  </section>
+
+  <section class="policy" id="a10">
+    <h2>제10조 (서비스의 변경 · 중단)</h2>
+    <ol>
+      <li>서비스는 별도의 유지보수 계약 없이 무료로 제공되는 웹앱으로서, 제공자는 운영상·기술상 필요에 따라 서비스의 전부 또는 일부의 내용을 변경하거나 제공을 중단할 수 있습니다.</li>
+      <li>서비스 내용을 변경하거나 중단하는 경우 제공자는 원칙적으로 그 사유와 일정을 서비스 화면 또는 이 페이지에 미리 안내합니다. 다만 긴급하거나 부득이한 경우에는 사후에 안내할 수 있습니다.</li>
+      <li>이용자의 입력 내용은 제공자의 서버가 아닌 이용자 기기에 저장되므로, 기기 변경·브라우저 데이터 삭제·서비스 종료 전에 이용자가 직접 보관(내보내기 등)할 책임이 있습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a11">
+    <h2>제11조 (책임의 범위)</h2>
+    <ol>
+      <li>서비스의 기본 기능은 무료로 제공됩니다. 제공자는 무료 서비스의 이용과 관련하여 제공자의 고의 또는 중대한 과실이 없는 한 책임을 지지 않습니다.</li>
+      <li>제공자는 서비스에 표시된 안내·계산 결과·생성 문구를 신뢰하여 이용자가 한 행위(출간·등록·납본·가격 책정·정산 등)와 그 결과에 대해 책임을 지지 않습니다. 실제 적용 전 각 공식 사이트와 계약 조건에서 최종 확인하시기 바랍니다.</li>
+      <li>제공자는 이용자 기기의 고장, 브라우저 데이터 삭제, 기기 분실 등 이용자의 귀책 사유로 기기에 저장된 입력 내용이 유실된 경우 책임을 지지 않습니다.</li>
+      <li>이 조의 내용은 제공자의 고의 또는 중대한 과실, 법령상 강제되는 책임까지 면제하는 것은 아닙니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a12">
+    <h2>제12조 (준거법 및 분쟁 해결)</h2>
+    <ol>
+      <li>본 약관의 해석과 서비스 이용과 관련된 분쟁에는 <strong>대한민국 법</strong>을 적용합니다.</li>
+      <li>서비스 이용과 관련하여 분쟁이 발생한 경우 제공자와 이용자는 성실히 협의하여 해결하도록 노력하며, 협의로 해결되지 않는 경우 대한민국의 관련 법령에 따른 관할 법원에 제소할 수 있습니다.</li>
+    </ol>
+  </section>
+
+  <section class="policy" id="a13">
+    <h2>제13조 (문의처)</h2>
+    <div class="contact-box">
+      <strong>제공자</strong> · 사운딕스(SOUNDIX)<br>
+      <strong>소재지</strong> · 서울특별시 종로구<br>
+      <strong>이메일</strong> · <a href="mailto:sinschul@naver.com">sinschul@naver.com</a><br>
+      <strong>공식 도서 페이지</strong> · <a href="https://soonchulshin-sudo.github.io/audio-guide/" target="_blank" rel="noopener noreferrer">soonchulshin-sudo.github.io/audio-guide/</a>
+    </div>
+    <p class="note">약관, 서비스 이용, 오류 제보에 관한 문의는 위 이메일로 보내 주시면 확인 후 답변드리겠습니다.</p>
+  </section>
+
+  <section class="policy" id="aen">
+    <h2>English Summary</h2>
+    <p class="en"><strong>Ebook Publishing Helper (전자책 출판 도우미), Terms of Service v1.0 — effective January 1, 2027.</strong> This summary is a convenience translation; the Korean text above prevails.</p>
+    <p class="en">The Service is a <strong>free reference guide and calculator</strong> for preparing an e-book publication (12-step checklist, copyright-page and AI-disclosure text generation, hype-expression scan, spine/thickness and royalty calculations, a local archive). It is provided by SOUNDIX. It does not write manuscripts or publish, register, deposit or log in on your behalf.</p>
+    <ul class="en">
+      <li><strong>No affiliation.</strong> The Service is not affiliated with, sponsored by or endorsed by the National Library of Korea, Kyobo Book Centre, YES24, Upapeer, Bookcube, Aladin, Millie, Amazon KDP, Bowker, Kobo, Apple Books, Google Play Books, Pubu or the U.S. Copyright Office. Names and trademarks belong to their owners.</li>
+      <li><strong>Not legal or tax advice.</strong> Rules, fees, royalty rates and deadlines change. Always confirm them on the official sites. All numbers shown are indicative approximations, and actual printer/bookstore terms may differ.</li>
+      <li><strong>Free core features.</strong> The basic features are free and require no account. Everything you type stays only in your device's browser storage; nothing is sent to the provider's server. See the <a href="privacy.html">Privacy Policy</a>.</li>
+      <li><strong>Your content is yours.</strong> Content you enter remains yours. The Service's design, text, code and icons belong to SOUNDIX; no copying, modification, redistribution, reverse engineering or resale without prior written consent. You must not interfere with the Service, scrape it automatically, misuse its name, or infringe others' rights.</li>
+      <li><strong>Future paid digital products or agency services.</strong> The Service currently has no payments. If paid digital products or agency services are introduced, the provider will obtain separate prior consent before any payment and will: state whether VAT applies (VAT-exempt for ISBN-bearing book publications, VAT-taxable for apps, kits and services); give a <strong>full refund before download or viewing begins</strong>; give a <strong>full refund for defective files or duplicate payments even after it begins</strong>; and provide <strong>easy online cancellation</strong> for any recurring subscription.</li>
+      <li><strong>Changes &amp; liability.</strong> Changes to these Terms will be posted on this page with their effective date. The Service may be changed or discontinued. The provider is not liable for damages arising from use of the free Service absent intent or gross negligence, and nothing here limits liability required by law.</li>
+      <li><strong>Governing law.</strong> The laws of the Republic of Korea govern these Terms. Contact: <a href="mailto:sinschul@naver.com">sinschul@naver.com</a>.</li>
+    </ul>
+  </section>
+
+  <section class="policy">
+    <h2>부칙</h2>
+    <p>본 약관(버전 v1.0)은 2027년 1월 1일부터 시행합니다.</p>
+  </section>
+
+  <div style="display:flex;justify-content:center;">
+    <a class="back-btn" href="./">← 전자책 출판 도우미로 돌아가기</a>
+  </div>
+
+  <div class="foot">
+    제작 · 사운딕스(SOUNDIX) · 「전자책 출판 도우미」 이용약관 v1.0<br>
+    <a href="./">앱으로 돌아가기</a> · <a href="./privacy.html">개인정보처리방침</a>
+  </div>
+</div>
+</body>
+</html>

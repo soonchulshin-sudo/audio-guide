@@ -490,6 +490,108 @@ body {
 }
 .format-chip:active { transform: scale(.97); }
 .format-chip[aria-pressed="true"] { background: #FFFFFF; color: #1D4ED8; }
+
+/* First-visit consent modal (이용약관 · 개인정보처리방침 동의) */
+.consent-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgb(15 23 42 / .6);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+@media (min-width: 560px) { .consent-overlay { align-items: center; } }
+.consent-sheet {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  box-shadow: 0 18px 50px rgb(15 23 42 / .28);
+}
+.consent-kicker { font-size: 12px; font-weight: 700; color: var(--key); letter-spacing: .01em; }
+.consent-sheet h2 { margin: 3px 0 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.32; }
+.consent-lead { margin: 4px 0 0; font-size: 12.5px; color: var(--quiet); line-height: 1.5; }
+.consent-lead .en, .consent-item-en { display: block; margin-top: 2px; font-size: 11px; color: var(--faint); line-height: 1.4; }
+.consent-list { display: flex; flex-direction: column; gap: 7px; }
+.consent-item {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  background: var(--fill);
+  border-radius: var(--radius-part);
+  padding: 10px 11px;
+  cursor: pointer;
+}
+.consent-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+  border-radius: 7px;
+  border: 1.5px solid var(--quiet);
+  background: var(--card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.consent-item input[type="checkbox"]:checked { background: var(--key); border-color: var(--key); }
+.consent-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: 12px;
+  height: 6px;
+  border-left: 2.5px solid #FFFFFF;
+  border-bottom: 2.5px solid #FFFFFF;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.consent-item input[type="checkbox"]:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+.consent-item-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.consent-item-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; font-weight: 700; line-height: 1.35; cursor: pointer; }
+.consent-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.consent-tag.req { background: var(--key); color: #FFFFFF; }
+.consent-tag.opt { background: var(--card); color: var(--quiet); }
+.consent-item-sub { font-size: 12.5px; color: var(--quiet); line-height: 1.4; }
+.consent-link { align-self: flex-start; font-size: 12.5px; font-weight: 700; color: var(--key); text-decoration: underline; text-underline-offset: 2px; padding: 1px 0; }
+.consent-hint { margin: 0; font-size: 11.5px; color: var(--quiet); line-height: 1.45; }
+.consent-actions { display: flex; gap: 8px; align-items: stretch; position: sticky; bottom: 0; background: var(--card); padding-top: 2px; }
+.consent-start { flex: 1; min-height: 50px; font-size: 15.5px; }
+.consent-start[disabled] { opacity: .42; cursor: not-allowed; }
+.consent-start[disabled]:active { transform: none; }
+.consent-record { background: var(--fill); border-radius: var(--radius-part); padding: 14px; font-size: 13.5px; line-height: 1.75; }
+.consent-record .row { display: flex; justify-content: space-between; gap: 12px; }
+.consent-record .row .k { color: var(--quiet); white-space: nowrap; }
+.consent-record .row .v { font-weight: 600; text-align: right; }
+.consent-record .row .v.ok { color: var(--green); }
+.foot-link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.foot .consent-status { display: block; margin-top: 2px; font-size: 11.5px; color: var(--faint); }
 </style>
 </head>
 <body>
@@ -1071,7 +1173,67 @@ body {
   <div class="foot">
     <p class="disclaimer" id="disclaimerKr">본 웹앱은 참고용 출판 가이드이며, 국립중앙도서관·교보문고·예스24·유페이퍼·Amazon KDP 등 각 기관 및 서점과 공식 제휴 관계가 아닙니다. 법률·세무 자문이 아니며, 실제 규정·수수료·가격 기준은 각 공식 사이트에서 최종 확인하세요.</p>
     <p class="disclaimer" id="disclaimerEn" lang="en" hidden>Reference guide only — not affiliated with Amazon KDP, Bowker, Kobo, Apple Books, Google Play Books, or the U.S. Copyright Office. Not legal or tax advice; always verify current rules and royalties on official pages.</p>
-    제작 · 사운딕스(SOUNDIX) · 모든 입력값은 이 기기에 자동 저장됩니다<br><a href="privacy.html">개인정보처리방침</a>
+    제작 · 사운딕스(SOUNDIX) · 모든 입력값은 이 기기에 자동 저장됩니다<br><a href="terms.html">이용약관</a> · <a href="privacy.html">개인정보처리방침</a> · <button type="button" class="foot-link-btn" id="btnConsentInfo">약관 동의 내역</button>
+    <span class="consent-status" id="consentStatus"></span>
+  </div>
+</div>
+
+<!-- 첫 사용 동의 모달 (아직 localStorage에 ebook_helper_consent_v1 이 없을 때만 표시) -->
+<div class="consent-overlay" id="consentOverlay" hidden>
+  <div class="consent-sheet" role="dialog" aria-modal="true" aria-labelledby="consentTitle" aria-describedby="consentLead">
+    <div>
+      <span class="consent-kicker">시작하기 전에 확인해 주세요 · Before you start</span>
+      <h2 id="consentTitle">이용약관 · 개인정보처리방침 동의</h2>
+      <p class="consent-lead" id="consentLead">「전자책 출판 도우미」를 처음 이용하시면 아래 필수 항목 2개에 모두 동의해 주세요. 동의 내역은 이 기기에만 저장됩니다.<span class="en" lang="en">First visit — accept both required items below to start. Consent is stored on this device only.</span></p>
+    </div>
+    <div class="consent-list">
+      <div class="consent-item" id="consentItemTerms">
+        <input type="checkbox" id="consentTerms" aria-label="필수 · 이용약관 동의">
+        <div class="consent-item-main">
+          <label class="consent-item-title" for="consentTerms"><span class="consent-tag req">필수</span><span>이용약관(v1.0) 동의</span></label>
+          <span class="consent-item-sub">참고용 가이드 · 비제휴 · 면책 안내 포함</span>
+          <span class="consent-item-en" lang="en">[Required] I agree to the Terms of Service (v1.0), incl. the reference-only, non-affiliation and disclaimer notices.</span>
+          <a class="consent-link" href="terms.html" target="_blank" rel="noopener noreferrer" data-consent-doc="terms">이용약관 전문 보기 ↗</a>
+        </div>
+      </div>
+      <div class="consent-item" id="consentItemPrivacy">
+        <input type="checkbox" id="consentPrivacy" aria-label="필수 · 개인정보처리방침 동의">
+        <div class="consent-item-main">
+          <label class="consent-item-title" for="consentPrivacy"><span class="consent-tag req">필수</span><span>개인정보처리방침 동의</span></label>
+          <span class="consent-item-sub">서버 전송 없음 · 입력값은 이 기기(브라우저)에만 저장</span>
+          <span class="consent-item-en" lang="en">[Required] I agree to the Privacy Policy — no data is sent to a server; it stays in this device's browser.</span>
+          <a class="consent-link" href="privacy.html" target="_blank" rel="noopener noreferrer" data-consent-doc="privacy">개인정보처리방침 전문 보기 ↗</a>
+        </div>
+      </div>
+      <div class="consent-item" id="consentItemOptional">
+        <input type="checkbox" id="consentOptional" aria-label="선택 · 유료 키트·대행 등 변경 안내 확인">
+        <div class="consent-item-main">
+          <label class="consent-item-title" for="consentOptional"><span class="consent-tag opt">선택</span><span>유료 키트·대행 등 변경 안내 확인(향후 제공 시)</span></label>
+          <span class="consent-item-sub">향후 유료 상품·대행 서비스가 생기면 변경 안내를 앱에서 확인하겠다는 선택 항목입니다. 체크하지 않아도 무료 기능은 그대로 이용할 수 있습니다.</span>
+          <span class="consent-item-en" lang="en">[Optional] Notify me of future changes such as paid kits or agency services. All free features work without it.</span>
+        </div>
+      </div>
+    </div>
+    <p class="consent-hint">필수 항목 2개에 모두 동의하면 [시작하기] 버튼이 활성화됩니다.</p>
+    <div class="consent-actions">
+      <button type="button" class="btn-primary consent-start" id="consentStart" disabled>시작하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 약관 동의 내역 다시 보기 · 초기화 -->
+<div class="consent-overlay" id="consentInfoOverlay" hidden>
+  <div class="consent-sheet" role="dialog" aria-modal="true" aria-labelledby="consentInfoTitle">
+    <div>
+      <span class="consent-kicker">약관 동의 내역</span>
+      <h2 id="consentInfoTitle">동의 내역</h2>
+    </div>
+    <div class="consent-record" id="consentRecord"></div>
+    <p class="consent-hint">동의 내역은 이 기기의 브라우저 저장소에만 보관됩니다. [동의 초기화]를 누르면 기록이 지워지고 첫 화면의 동의 창이 다시 나타납니다.</p>
+    <div class="consent-actions">
+      <button type="button" class="btn-ghost btn-danger" id="consentInfoReset">동의 초기화</button>
+      <button type="button" class="btn-primary consent-start" id="consentInfoClose">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -2626,6 +2788,159 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(function () {});
   });
 }
+</script>
+<script>
+/* ===== FIRST-VISIT CONSENT (이용약관 · 개인정보처리방침 동의) ===== */
+(function () {
+  const CONSENT_KEY = 'ebook_helper_consent_v1';
+  const TERMS_VERSION = 'v1.0';
+  const overlay = document.getElementById('consentOverlay');
+  const infoOverlay = document.getElementById('consentInfoOverlay');
+  if (!overlay || !infoOverlay) return;
+  const wrap = document.querySelector('.wrap');
+  const chkTerms = document.getElementById('consentTerms');
+  const chkPrivacy = document.getElementById('consentPrivacy');
+  const chkOptional = document.getElementById('consentOptional');
+  const btnStart = document.getElementById('consentStart');
+  const btnInfo = document.getElementById('btnConsentInfo');
+  const btnInfoClose = document.getElementById('consentInfoClose');
+  const btnInfoReset = document.getElementById('consentInfoReset');
+  const statusEl = document.getElementById('consentStatus');
+  const recordEl = document.getElementById('consentRecord');
+
+  function readConsent() {
+    try {
+      const raw = localStorage.getItem(CONSENT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (parsed.version !== TERMS_VERSION) return null;
+      if (!parsed.acceptedAt || isNaN(new Date(parsed.acceptedAt).getTime())) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+  function writeConsent(record) {
+    try { localStorage.setItem(CONSENT_KEY, JSON.stringify(record)); return true; } catch (e) { return false; }
+  }
+  function clearConsent() {
+    try { localStorage.removeItem(CONSENT_KEY); } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function syncLock() {
+    const locked = !overlay.hidden || !infoOverlay.hidden;
+    document.documentElement.style.overflow = locked ? 'hidden' : '';
+    if (wrap) {
+      if (locked) wrap.setAttribute('inert', '');
+      else wrap.removeAttribute('inert');
+    }
+  }
+  function refreshButton() {
+    btnStart.disabled = !(chkTerms.checked && chkPrivacy.checked);
+  }
+  function renderStatus() {
+    const rec = readConsent();
+    if (!rec) { statusEl.textContent = '약관 동의: 아직 동의하지 않음'; return; }
+    statusEl.textContent = '약관 동의: ' + rec.version + ' · ' + fmtDate(rec.acceptedAt) + ' · 선택 항목 ' + (rec.marketing ? '동의' : '미동의');
+  }
+  function renderRecord() {
+    const rec = readConsent();
+    if (!rec) { recordEl.innerHTML = '<div class="row"><span class="k">상태</span><span class="v">동의 기록 없음</span></div>'; return; }
+    recordEl.innerHTML =
+      '<div class="row"><span class="k">약관 버전</span><span class="v">' + rec.version + ' (시행 2027-01-01)</span></div>' +
+      '<div class="row"><span class="k">동의 일시</span><span class="v">' + fmtDate(rec.acceptedAt) + '</span></div>' +
+      '<div class="row"><span class="k">[필수] 이용약관</span><span class="v ok">동의함</span></div>' +
+      '<div class="row"><span class="k">[필수] 개인정보처리방침</span><span class="v ok">동의함</span></div>' +
+      '<div class="row"><span class="k">[선택] 유료 키트·대행 등 변경 안내</span><span class="v">' + (rec.marketing ? '동의함' : '동의하지 않음') + '</span></div>';
+  }
+  function trapTab(e, container) {
+    if (e.key !== 'Tab') return;
+    const items = Array.prototype.slice.call(container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])'))
+      .filter(function (el) { return el.offsetParent !== null; });
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  function showConsent() {
+    chkTerms.checked = false;
+    chkPrivacy.checked = false;
+    chkOptional.checked = false;
+    refreshButton();
+    overlay.hidden = false;
+    syncLock();
+    setTimeout(function () { try { chkTerms.focus({ preventScroll: true }); } catch (e) {} }, 40);
+  }
+  function hideConsent() {
+    overlay.hidden = true;
+    syncLock();
+  }
+  function openInfo() {
+    renderRecord();
+    infoOverlay.hidden = false;
+    syncLock();
+    setTimeout(function () { try { btnInfoClose.focus({ preventScroll: true }); } catch (e) {} }, 40);
+  }
+  function closeInfo() {
+    infoOverlay.hidden = true;
+    syncLock();
+    try { btnInfo.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  chkTerms.addEventListener('change', refreshButton);
+  chkPrivacy.addEventListener('change', refreshButton);
+  [chkTerms, chkPrivacy, chkOptional].forEach(function (el) {
+    // label/안내 문구를 눌러도 체크되도록 (체크박스를 직접 누른 경우는 기본 동작 유지)
+    el.addEventListener('click', function (e) { e.stopPropagation(); });
+  });
+  document.querySelectorAll('.consent-item').forEach(function (item) {
+    item.addEventListener('click', function (e) {
+      if (e.target.closest('a') || e.target.closest('input') || e.target.closest('label')) return;
+      const box = item.querySelector('input[type="checkbox"]');
+      if (!box) return;
+      box.checked = !box.checked;
+      refreshButton();
+    });
+  });
+  btnStart.addEventListener('click', function () {
+    if (!(chkTerms.checked && chkPrivacy.checked)) return;
+    const record = {
+      version: TERMS_VERSION,
+      acceptedAt: new Date().toISOString(),
+      marketing: !!chkOptional.checked
+    };
+    writeConsent(record);
+    overlay.hidden = true;
+    syncLock();
+    renderStatus();
+    try { document.getElementById('mktKr').focus({ preventScroll: true }); } catch (e) {}
+  });
+  btnInfo.addEventListener('click', function () {
+    if (!readConsent()) { showConsent(); return; }
+    openInfo();
+  });
+  btnInfoClose.addEventListener('click', closeInfo);
+  btnInfoReset.addEventListener('click', function () {
+    clearConsent();
+    infoOverlay.hidden = true;
+    renderStatus();
+    showConsent();
+  });
+  overlay.addEventListener('keydown', function (e) { trapTab(e, overlay.querySelector('.consent-sheet')); });
+  infoOverlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeInfo(); return; }
+    trapTab(e, infoOverlay.querySelector('.consent-sheet'));
+  });
+  infoOverlay.addEventListener('click', function (e) { if (e.target === infoOverlay) closeInfo(); });
+
+  renderStatus();
+  if (!readConsent()) showConsent();
+})();
 </script>
 </body>
 </html>

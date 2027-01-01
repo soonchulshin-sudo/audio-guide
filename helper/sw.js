@@ -1,10 +1,11 @@
 /* 전자책 출판 도우미 — 오프라인 캐시 Service Worker */
-const CACHE_NAME = 'ebook-helper-v3';
+const CACHE_NAME = 'ebook-helper-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './privacy.html',
+  './terms.html',
   './icon-192.png',
   './icon-512.png'
 ];
