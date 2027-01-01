@@ -209,8 +209,13 @@ body {
 .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .metric { background: var(--fill); border-radius: var(--radius-part); padding: 12px 14px; }
 .metric .m-lbl { font-size: 12px; color: var(--quiet); }
-.metric .m-val { margin-top: 3px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.metric .m-val .unit { font-size: 13px; font-weight: 500; color: var(--quiet); margin-left: 2px; }
+.metric .m-val { margin-top: 3px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.metric .m-val .unit { font-size: 13px; font-weight: 500; color: var(--quiet); margin-left: 2px; white-space: nowrap; }
+@media (max-width: 380px) {
+  .metric { padding: 12px 11px; }
+  .metric .m-val { font-size: 19px; }
+  .metric .m-val .unit { font-size: 12px; margin-left: 1px; }
+}
 .metric .m-note { margin-top: 2px; font-size: 12px; color: var(--quiet); }
 
 .preset-row, .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1037,14 +1042,15 @@ body {
       </div>
       <div class="grid-2">
         <div class="field">
-          <label for="usInPrice">List Price (USD $)</label>
-          <input type="number" id="usInPrice" min="0.99" max="250" step="0.01" value="4.99" inputmode="decimal">
+          <label for="usInPrice">List Price (USD $ · $0.99~$200)</label>
+          <input type="number" id="usInPrice" min="0.99" max="200" step="0.01" value="4.99" inputmode="decimal" aria-describedby="usPriceCapNote">
         </div>
         <div class="field">
           <label for="usInMb">eBook 파일 크기 (MB)</label>
           <input type="number" id="usInMb" min="0.1" max="100" step="0.1" value="2" inputmode="decimal">
         </div>
       </div>
+      <div class="result-box warn" id="usPriceCapNote" hidden></div>
     </div>
 
     <div class="card">
@@ -2036,6 +2042,10 @@ body {
     cream: { per: 0.0025,   mm: 0.0635, name: 'Cream paper', maxPages: 776 }
   };
   const BANNED_US = ["world's first", 'world first', '#1 guaranteed', '100% guaranteed', 'best ever', '#1 bestseller'];
+  /* KDP 35% 로열티 옵션 정가 범위(Amazon.com, 2027-01-01 확인): $0.99~$200 */
+  const US_PRICE_MIN = 0.99;
+  const US_PRICE_MAX = 200;
+  let usPriceCapFixed = '';
 
   function state() {
     const trimKey = TRIMS[getLS('calc_trim')] ? getLS('calc_trim') : '6x9';
@@ -2043,11 +2053,13 @@ body {
     const pagesRaw = parseInt(getLS('calc_pages'), 10);
     const pages = Math.max(24, Math.min(828, isNaN(pagesRaw) ? 300 : pagesRaw));
     const priceRaw = parseFloat(getLS('calc_price'));
-    const price = Math.min(250, Math.max(0.99, isNaN(priceRaw) ? 4.99 : priceRaw));
+    const priceOver = !isNaN(priceRaw) && priceRaw > US_PRICE_MAX;
+    const priceUnder = !isNaN(priceRaw) && priceRaw < US_PRICE_MIN;
+    const price = Math.min(US_PRICE_MAX, Math.max(US_PRICE_MIN, isNaN(priceRaw) ? 4.99 : priceRaw));
     const mbRaw = parseFloat(getLS('calc_mb'));
     const mb = Math.min(100, Math.max(0.1, isNaN(mbRaw) ? 2 : mbRaw));
     const fmt = getLS('fmt') === 'ebook' ? 'ebook' : 'both';
-    return { trimKey, trim: TRIMS[trimKey], paperKey, paper: PAPERS[paperKey], pages, price, mb, fmt };
+    return { trimKey, trim: TRIMS[trimKey], paperKey, paper: PAPERS[paperKey], pages, price, priceRaw, priceOver, priceUnder, mb, fmt };
   }
 
   function calc(s) {
@@ -2113,6 +2125,27 @@ body {
     } else {
       band.className = 'result-box warn';
       band.textContent = money(s.price) + ' → 70% 구간($2.99~$12.99) 밖 · 35% 로열티 ' + money(c.kdp35) + ' 적용';
+    }
+
+    // 정가 상한 안내 — 미국 KDP 35% 옵션 정가 범위는 $0.99~$200
+    const capNote = $('usPriceCapNote');
+    if (capNote) {
+      if (s.priceOver) {
+        capNote.hidden = false;
+        capNote.textContent = '정가 상한 초과 — $' + s.priceRaw.toFixed(2) + '은(는) 입력할 수 없어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200이므로 $200 기준으로 계산합니다. (35% 로열티 $' + (0.35 * US_PRICE_MAX).toFixed(2) + ')';
+      } else if (s.priceUnder) {
+        capNote.hidden = false;
+        capNote.textContent = '정가 하한 미만 — $' + s.priceRaw.toFixed(2) + '은(는) 입력할 수 없어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200이므로 $0.99 기준으로 계산합니다.';
+      } else if (usPriceCapFixed === 'max') {
+        capNote.hidden = false;
+        capNote.textContent = '정가가 상한 $200을 넘어 $200으로 조정했어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200입니다.';
+      } else if (usPriceCapFixed === 'min') {
+        capNote.hidden = false;
+        capNote.textContent = '정가가 하한 $0.99보다 낮아 $0.99로 조정했어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200입니다.';
+      } else {
+        capNote.hidden = true;
+        capNote.textContent = '';
+      }
     }
 
     // Fee comparison tab
@@ -2305,7 +2338,7 @@ body {
       detailBody.appendChild(usCheck('f1_img', '표지·이미지·표 깨짐 없음'));
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f1_memo">검증 메모</label><input type="text" id="f1_memo" placeholder="예: EPUB v2 · Kindle Previewer 통과">';
+      f.innerHTML = '<label for="us_f1_memo">검증 메모</label><input type="text" id="us_f1_memo" placeholder="예: EPUB v2 · Kindle Previewer 통과">';
       detailBody.appendChild(f);
       const inp = f.querySelector('input');
       inp.value = getLS('f1_memo');
@@ -2315,14 +2348,14 @@ body {
       const box = document.createElement('div');
       box.className = 'grid-2';
       box.innerHTML =
-        '<div class="field"><label for="f2_title">도서명 (영문)</label><input type="text" id="f2_title" placeholder="예: The Analog Audio Guide"></div>' +
-        '<div class="field"><label for="f2_author">저자명 (영문)</label><input type="text" id="f2_author" placeholder="예: Suncheol Shin"></div>' +
-        '<div class="field"><label for="f2_pub">출판사 · Imprint</label><input type="text" id="f2_pub" placeholder="예: Independently published"></div>' +
-        '<div class="field"><label for="f2_date">발행일</label><input type="date" id="f2_date"></div>';
+        '<div class="field"><label for="us_f2_title">도서명 (영문)</label><input type="text" id="us_f2_title" placeholder="예: The Analog Audio Guide"></div>' +
+        '<div class="field"><label for="us_f2_author">저자명 (영문)</label><input type="text" id="us_f2_author" placeholder="예: Suncheol Shin"></div>' +
+        '<div class="field"><label for="us_f2_pub">출판사 · Imprint</label><input type="text" id="us_f2_pub" placeholder="예: Independently published"></div>' +
+        '<div class="field"><label for="us_f2_date">발행일</label><input type="date" id="us_f2_date"></div>';
       detailBody.appendChild(box);
       const aiSel = document.createElement('div');
       aiSel.className = 'field';
-      aiSel.innerHTML = '<label for="f2_ai">KDP AI 사용 신고 구분</label><select id="f2_ai"><option value="none">사용 안 함 (No AI tools used)</option><option value="assisted">AI-assisted — 교정·편집·번역 보조</option><option value="generated">AI-generated — AI가 본문·이미지 생성</option></select>';
+      aiSel.innerHTML = '<label for="us_f2_ai">KDP AI 사용 신고 구분</label><select id="us_f2_ai"><option value="none">사용 안 함 (No AI tools used)</option><option value="assisted">AI-assisted — 교정·편집·번역 보조</option><option value="generated">AI-generated — AI가 본문·이미지 생성</option></select>';
       detailBody.appendChild(aiSel);
       const out = document.createElement('div');
       out.className = 'result-box';
@@ -2331,7 +2364,7 @@ body {
       note.className = 'note';
       note.textContent = 'KDP는 출간 과정에서 AI 도구 사용 여부를 묻습니다. AI-assisted(아이디어·교정·편집 보조)와 AI-generated(AI가 텍스트·이미지·번역을 생성)를 정확히 신고하세요. 아래 문구는 판권지에 넣을 수 있는 영문 예시이며, 길게 눌러 복사하세요.';
       detailBody.appendChild(note);
-      const t = box.querySelector('#f2_title'), a = box.querySelector('#f2_author'), p = box.querySelector('#f2_pub'), dt = box.querySelector('#f2_date'), ai = aiSel.querySelector('select');
+      const t = box.querySelector('#us_f2_title'), a = box.querySelector('#us_f2_author'), p = box.querySelector('#us_f2_pub'), dt = box.querySelector('#us_f2_date'), ai = aiSel.querySelector('select');
       t.value = getLS('f2_title'); a.value = getLS('f2_author'); p.value = getLS('f2_pub'); dt.value = getLS('f2_date');
       if (getLS('f2_ai')) ai.value = getLS('f2_ai');
       const upd = () => {
@@ -2348,7 +2381,7 @@ body {
           'No part of this publication may be reproduced, distributed, or transmitted in any form or by any means without the prior written permission of the publisher, except in the case of brief quotations in critical reviews.\n\n' +
           'Title: ' + title + '\nAuthor: ' + author + '\nPublisher: ' + pub + '\nPublication date: ' + date + '\n\n' + aiLine;
       };
-      [t, a, p, dt].forEach(el => el.addEventListener('input', () => { setLS(el.id, el.value); upd(); }));
+      [['f2_title', t], ['f2_author', a], ['f2_pub', p], ['f2_date', dt]].forEach(([k, el]) => el.addEventListener('input', () => { setLS(k, el.value); upd(); }));
       ai.addEventListener('change', () => { setLS('f2_ai', ai.value); upd(); });
       upd();
       const aiLabel = () => ({ none: 'AI 미사용', assisted: 'AI-assisted', generated: 'AI-generated' }[ai.value] || 'AI 미사용');
@@ -2356,7 +2389,7 @@ body {
     } else if (id === 3) {
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f3_text">검사할 영어 책 소개 / 홍보 문구</label><textarea id="f3_text" placeholder="Paste your book description or promo copy here."></textarea>';
+      f.innerHTML = '<label for="us_f3_text">검사할 영어 책 소개 / 홍보 문구</label><textarea id="us_f3_text" placeholder="Paste your book description or promo copy here."></textarea>';
       detailBody.appendChild(f);
       const res = document.createElement('div');
       res.className = 'result-box ok';
@@ -2386,7 +2419,7 @@ body {
     } else if (id === 4) {
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f4_route">ISBN · ASIN 방식 선택</label><select id="f4_route">' +
+      f.innerHTML = '<label for="us_f4_route">ISBN · ASIN 방식 선택</label><select id="us_f4_route">' +
         '<option value="kdp_free">KDP 무료 ISBN (종이책 · imprint: Independently published)</option>' +
         '<option value="kdp_asin">Kindle eBook ASIN 자동 부여 (ISBN 불필요)</option>' +
         '<option value="bowker_1">Bowker ISBN 1개 — $125 (미국 공식, 내 출판사명)</option>' +
@@ -2394,7 +2427,7 @@ body {
       detailBody.appendChild(f);
       const f2 = document.createElement('div');
       f2.className = 'field';
-      f2.innerHTML = '<label for="f4_isbn">ISBN-13 (선택 · 보유 시 입력)</label><input type="text" id="f4_isbn" placeholder="예: 979-8-000000-00-0">';
+      f2.innerHTML = '<label for="us_f4_isbn">ISBN-13 (선택 · 보유 시 입력)</label><input type="text" id="us_f4_isbn" placeholder="예: 979-8-000000-00-0">';
       detailBody.appendChild(f2);
       const res = document.createElement('div');
       res.className = 'result-box';
@@ -2422,13 +2455,13 @@ body {
       const catWrap = document.createElement('div');
       catWrap.className = 'field';
       let ch = '<label>KDP 카테고리 (최대 3개)</label>';
-      cats.forEach((k, i) => { ch += '<input type="text" id="' + k + '" placeholder="카테고리 ' + (i + 1) + '" style="margin-top:6px;">'; });
+      cats.forEach((k, i) => { ch += '<input type="text" id="us_' + k + '" placeholder="카테고리 ' + (i + 1) + '" style="margin-top:6px;">'; });
       catWrap.innerHTML = ch;
       detailBody.appendChild(catWrap);
       const kwWrap = document.createElement('div');
       kwWrap.className = 'field';
       let kh = '<label>키워드 7개 (각 50자 이내)</label>';
-      for (let i = 1; i <= 7; i++) kh += '<input type="text" id="f5_kw' + i + '" placeholder="키워드 ' + i + '" style="margin-top:6px;">';
+      for (let i = 1; i <= 7; i++) kh += '<input type="text" id="us_f5_kw' + i + '" placeholder="키워드 ' + i + '" style="margin-top:6px;">';
       kwWrap.innerHTML = kh;
       detailBody.appendChild(kwWrap);
       const res = document.createElement('div');
@@ -2436,13 +2469,13 @@ body {
       detailBody.appendChild(res);
       const all = cats.concat([1, 2, 3, 4, 5, 6, 7].map(i => 'f5_kw' + i));
       all.forEach(k => {
-        const el = document.getElementById(k);
+        const el = document.getElementById('us_' + k);
         el.value = getLS(k);
         el.addEventListener('input', () => { setLS(k, el.value); upd(); });
       });
       const upd = () => {
-        const cN = cats.filter(k => document.getElementById(k).value.trim()).length;
-        const kwEls = [1, 2, 3, 4, 5, 6, 7].map(i => document.getElementById('f5_kw' + i));
+        const cN = cats.filter(k => document.getElementById('us_' + k).value.trim()).length;
+        const kwEls = [1, 2, 3, 4, 5, 6, 7].map(i => document.getElementById('us_f5_kw' + i));
         const kwFilled = kwEls.filter(e => e.value.trim()).length;
         const over = kwEls.filter(e => e.value.length > 50).length;
         res.textContent = '카테고리 ' + cN + '/3칸 · 키워드 ' + kwFilled + '/7개' +
@@ -2459,7 +2492,7 @@ body {
       detailBody.appendChild(note);
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f6_status">KDP 세금 인터뷰 · W-8BEN 상태</label><select id="f6_status"><option value="미제출">미제출</option><option value="진행 중">진행 중</option><option value="제출 완료">제출 완료</option></select>';
+      f.innerHTML = '<label for="us_f6_status">KDP 세금 인터뷰 · W-8BEN 상태</label><select id="us_f6_status"><option value="미제출">미제출</option><option value="진행 중">진행 중</option><option value="제출 완료">제출 완료</option></select>';
       detailBody.appendChild(f);
       const sel = f.querySelector('select');
       if (getLS('f6_status')) sel.value = getLS('f6_status');
@@ -2471,7 +2504,7 @@ body {
     } else if (id === 7) {
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f7_price">Kindle eBook 정가 (USD $)</label><input type="number" id="f7_price" min="0.99" max="200" step="0.01" inputmode="decimal">';
+      f.innerHTML = '<label for="us_f7_price">Kindle eBook 정가 (USD $ · $0.99~$200)</label><input type="number" id="us_f7_price" min="0.99" max="200" step="0.01" inputmode="decimal">';
       detailBody.appendChild(f);
       const res = document.createElement('div');
       res.className = 'result-box';
@@ -2492,9 +2525,34 @@ body {
             '· 70% 옵션 대상 아님 → 35% 로열티 ' + money(c.kdp35) + ' 적용\n' +
             '· 35% 옵션 설정 범위: $0.99~$200 (파일 크기에 따라 최소 정가 상승)';
         }
+        if (s.priceOver) {
+          res.className = 'result-box warn';
+          res.textContent = '정가 상한 초과 — $' + s.priceRaw.toFixed(2) + '은(는) 입력할 수 없어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200이므로 $200 기준으로 계산합니다.\n' +
+            '· 35% 로열티 ' + money(c.kdp35) + ' ($200 × 35%)';
+        } else if (s.priceUnder) {
+          res.className = 'result-box warn';
+          res.textContent = '정가 하한 미만 — $' + s.priceRaw.toFixed(2) + '은(는) 입력할 수 없어요. 미국 KDP 35% 옵션 정가 범위는 $0.99~$200이므로 $0.99 기준으로 계산합니다.\n' +
+            '· 35% 로열티 ' + money(c.kdp35) + ' ($0.99 × 35%)';
+        } else if (usPriceCapFixed === 'max') {
+          res.textContent += '\n· 상한 $200을 넘어 $200으로 조정해 계산했습니다.';
+        } else if (usPriceCapFixed === 'min') {
+          res.textContent += '\n· 하한 $0.99보다 낮아 $0.99로 조정해 계산했습니다.';
+        }
       };
-      inp.addEventListener('input', () => { setLS('calc_price', inp.value); syncCalcInputs(); computeUS(); });
-      inp.addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+      inp.addEventListener('input', () => { usPriceCapFixed = ''; setLS('calc_price', inp.value); syncCalcInputs(); computeUS(); });
+      inp.addEventListener('change', () => {
+        const raw = parseFloat(inp.value);
+        if (!isNaN(raw) && (raw > US_PRICE_MAX || raw < US_PRICE_MIN)) {
+          usPriceCapFixed = raw > US_PRICE_MAX ? 'max' : 'min';
+          const fixed = Math.min(US_PRICE_MAX, Math.max(US_PRICE_MIN, raw));
+          setLS('calc_price', String(fixed));
+          inp.value = String(fixed);
+        } else {
+          usPriceCapFixed = '';
+          setLS('calc_price', inp.value);
+        }
+        syncCalcInputs(); computeUS();
+      });
       usLiveRefresh = () => {
         if (document.activeElement !== inp && stepDetail.style.display !== 'none') inp.value = String(state().price);
         upd();
@@ -2509,9 +2567,9 @@ body {
       const f = document.createElement('div');
       f.className = 'grid-2';
       f.innerHTML =
-        '<div class="field"><label for="f8_trim">Trim Size</label><select id="f8_trim"><option value="6x9">6×9 in</option><option value="5.5x8.5">5.5×8.5 in</option><option value="5x8">5×8 in</option></select></div>' +
-        '<div class="field"><label for="f8_paper">Paper</label><select id="f8_paper"><option value="white">White paper (0.002252 in/쪽)</option><option value="cream">Cream paper (0.0025 in/쪽)</option></select></div>' +
-        '<div class="field"><label for="f8_pages">Pages</label><input type="number" id="f8_pages" min="24" max="828" step="2" inputmode="numeric"></div>';
+        '<div class="field"><label for="us_f8_trim">Trim Size</label><select id="us_f8_trim"><option value="6x9">6×9 in</option><option value="5.5x8.5">5.5×8.5 in</option><option value="5x8">5×8 in</option></select></div>' +
+        '<div class="field"><label for="us_f8_paper">Paper</label><select id="us_f8_paper"><option value="white">White paper (0.002252 in/쪽)</option><option value="cream">Cream paper (0.0025 in/쪽)</option></select></div>' +
+        '<div class="field"><label for="us_f8_pages">Pages</label><input type="number" id="us_f8_pages" min="24" max="828" step="2" inputmode="numeric"></div>';
       detailBody.appendChild(f);
       const res = document.createElement('div');
       res.className = 'result-box ok';
@@ -2520,7 +2578,7 @@ body {
       note.className = 'note';
       note.textContent = '[KDP 계산] 탭과 같은 값으로 연동됩니다. 책등(inch·mm)과 인쇄비·Paperback 로열티는 Amazon.com 흑백 일반 판형(참고값, 2027-01-01 기준) 기준입니다.';
       detailBody.appendChild(note);
-      const tr = f.querySelector('#f8_trim'), pa = f.querySelector('#f8_paper'), pg = f.querySelector('#f8_pages');
+      const tr = f.querySelector('#us_f8_trim'), pa = f.querySelector('#us_f8_paper'), pg = f.querySelector('#us_f8_pages');
       const s0 = state();
       tr.value = s0.trimKey; pa.value = s0.paperKey; pg.value = String(s0.pages);
       const upd = () => {
@@ -2570,11 +2628,11 @@ body {
     } else if (id === 11) {
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f11_status">미국 저작권 등록 상태 (선택)</label><select id="f11_status"><option value="미등록">미등록</option><option value="검토 중">검토 중</option><option value="등록 완료">등록 완료</option></select>';
+      f.innerHTML = '<label for="us_f11_status">미국 저작권 등록 상태 (선택)</label><select id="us_f11_status"><option value="미등록">미등록</option><option value="검토 중">검토 중</option><option value="등록 완료">등록 완료</option></select>';
       detailBody.appendChild(f);
       const m = document.createElement('div');
       m.className = 'field';
-      m.innerHTML = '<label for="f11_memo">메모 (선택)</label><input type="text" id="f11_memo" placeholder="예: 등록 신청번호·일자">';
+      m.innerHTML = '<label for="us_f11_memo">메모 (선택)</label><input type="text" id="us_f11_memo" placeholder="예: 등록 신청번호·일자">';
       detailBody.appendChild(m);
       const note = document.createElement('p');
       note.className = 'note';
@@ -2589,7 +2647,7 @@ body {
     } else if (id === 12) {
       const f = document.createElement('div');
       f.className = 'field';
-      f.innerHTML = '<label for="f12_url">공식 랜딩(도서 소개) 페이지 주소</label><input type="text" id="f12_url" placeholder="https://...">';
+      f.innerHTML = '<label for="us_f12_url">공식 랜딩(도서 소개) 페이지 주소</label><input type="text" id="us_f12_url" placeholder="https://...">';
       detailBody.appendChild(f);
       const u = f.querySelector('input');
       u.value = getLS('f12_url');
@@ -2724,14 +2782,25 @@ body {
   $('usInPaper').addEventListener('change', () => { setLS('calc_paper', $('usInPaper').value); computeUS(); });
   $('usInPages').addEventListener('input', () => { setLS('calc_pages', $('usInPages').value); computeUS(); });
   $('usInPages').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
-  $('usInPrice').addEventListener('input', () => { setLS('calc_price', $('usInPrice').value); computeUS(); });
-  $('usInPrice').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
+  $('usInPrice').addEventListener('input', () => { usPriceCapFixed = ''; setLS('calc_price', $('usInPrice').value); computeUS(); });
+  $('usInPrice').addEventListener('change', () => {
+    const raw = parseFloat($('usInPrice').value);
+    if (!isNaN(raw) && (raw > US_PRICE_MAX || raw < US_PRICE_MIN)) {
+      usPriceCapFixed = raw > US_PRICE_MAX ? 'max' : 'min';
+      setLS('calc_price', String(Math.min(US_PRICE_MAX, Math.max(US_PRICE_MIN, raw))));
+    } else {
+      usPriceCapFixed = '';
+      setLS('calc_price', $('usInPrice').value);
+    }
+    syncCalcInputs(); computeUS();
+  });
   $('usInMb').addEventListener('input', () => { setLS('calc_mb', $('usInMb').value); computeUS(); });
   $('usInMb').addEventListener('change', () => { syncCalcInputs(); computeUS(); });
 
   document.querySelectorAll('[data-us-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const [tr, pg, pa, pr, mb] = btn.dataset.usPreset.split(',');
+      usPriceCapFixed = '';
       setLS('calc_trim', tr); setLS('calc_pages', pg); setLS('calc_paper', pa); setLS('calc_price', pr); setLS('calc_mb', mb);
       syncCalcInputs();
       computeUS();
